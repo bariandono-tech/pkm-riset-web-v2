@@ -1,0 +1,23 @@
+# Interupsi: pertanyaan LLM-wiki (dijawab, tanpa perubahan kode)
+
+## Konteks
+User bertanya (di luar antrean MUST): apakah pola "Karpathy LLM wiki" (folder
+markdown ber-`[[wiki-link]]`, ala Obsidian) bisa diterapkan di NaNOS — render md
+lokal jadi HTML saling terhubung + graf, dan export Obsidian dari data PARA.
+
+## Jawaban yang diberikan
+Keduanya feasible dengan bahan yang sudah ada di repo:
+- **Wiki viewer** (~1 task M): folder `content/wiki/*.md` → route `/wiki` +
+  `/wiki/[slug]`; reuse `renderMarkdown()` (lib/markdown.ts) + resolver
+  `[[link]]`, ChapterReader untuk UI baca, pola RelationGraph untuk graf.
+- **Export Obsidian** (task S/M): varian scripts/sync-notion.mts menulis tiap
+  entitas PARA jadi `vault/slug.md` ber-frontmatter + `[[link]]` dari relasi.
+- Catatan: hanya satu arah yang murah; sinkronisasi dua arah TIDAK dijanjikan.
+
+## Keputusan user
+**"Jangan dulu"** — murni pertanyaan. TIDAK dimasukkan ke backlog UPGRADE.md.
+
+## Rencana
+Tidak ada perubahan kode dari interupsi ini. Pekerjaan berikutnya tetap antrean
+MUST di UPGRADE.md (M2 parser blok Notion, dst.) — dikerjakan saat user bilang
+"lanjut M2".

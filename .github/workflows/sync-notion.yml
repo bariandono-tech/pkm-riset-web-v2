@@ -1,0 +1,46 @@
+name: Sync Notion -> snapshot.json
+
+# Tarik data Notion terbaru tiap 15 menit dan commit kalau ada perubahan.
+# Commit ke `master` men-trigger auto-deploy Vercel (git integration bawaan).
+# Bisa juga dipicu manual dari tab "Actions" di GitHub (Run workflow).
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Tarik data dari Notion
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DB_NOTES: ${{ secrets.NOTION_DB_NOTES }}
+          NOTION_DB_PROJECTS: ${{ secrets.NOTION_DB_PROJECTS }}
+          NOTION_DB_TASKS: ${{ secrets.NOTION_DB_TASKS }}
+          NOTION_DB_AREAS: ${{ secrets.NOTION_DB_AREAS }}
+        run: node scripts/sync-notion.mts
+
+      - name: Commit & push kalau ada perubahan
+        run: |
+          git config user.name "notion-sync-bot"
+          git config user.email "actions@github.com"
+          if git diff --quiet -- data/snapshot.json; then
+            echo "Tidak ada perubahan — selesai."
+            exit 0
+          fi
+          git add data/snapshot.json
+          git commit -m "sync: update data Notion otomatis ($(date -u '+%Y-%m-%d %H:%M UTC'))"
+          git push

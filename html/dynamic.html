@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Siklus Siang & Malam Kupu-Kupu Monarch</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            overflow: hidden; background: #000;
+            font-family: 'Outfit', sans-serif;
+            cursor: default; user-select: none;
+            -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+        }
+        canvas {
+            display: block; position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0;
+        }
+        #errorOverlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.9); color: #ff3333; z-index: 9999;
+            padding: 20px; font-family: monospace; font-size: 14px;
+            white-space: pre-wrap; display: none; overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="errorOverlay"></div>
+    <canvas id="c" aria-label="Siklus Siang-Malam Kupu-Kupu Monarch"></canvas>
+
+    <script>
+        // ULTIMATE ERROR CATCHER
+        const errorDiv = document.getElementById('errorOverlay');
+        function showError(msg) {
+            errorDiv.style.display = 'block';
+            errorDiv.textContent += msg + '\n\n';
+        }
+        window.onerror = function(msg, url, line, col, error) {
+            showError(`Global Error: ${msg}\nLine: ${line}:${col}\nStack: ${error ? error.stack : ''}`);
+        };
+
+        try {
+            const canvas = document.getElementById('c');
+            const ctx = canvas.getContext('2d', { alpha: false });
+
+            let W = window.innerWidth || 800;
+            let H = window.innerHeight || 600;
+            let frameCount = 0;
+            let lastTime = 0;
+            let timePhase = 0; 
+
+            const skyDay = document.createElement('canvas'), fgDay = document.createElement('canvas');
+            const skySunset = document.createElement('canvas'), fgSunset = document.createElement('canvas');
+            const skyNight = document.createElement('canvas'), fgNight = document.createElement('canvas');
+
+            function getCtx(cvs) { return cvs.getContext('2d'); }
+            let bgCached = false;
+
+            function resize() {
+                W = Math.max(10, window.innerWidth || 800);
+                H = Math.max(10, window.innerHeight || 600);
+                canvas.width = W; canvas.height = H;
+                [skyDay, fgDay, skySunset, fgSunset, skyNight, fgNight].forEach(c => {
+                    c.width = W; c.height = H;
+                });
+                bgCached = false;
+                initClouds();
+            }
+            window.addEventListener('resize', resize);
+            // resize(); removed to fix TDZ ReferenceError (it's safely called at the bottom now)
+
+            function lerp(a, b, t) { return a + (b - a) * t; }
+            function clamp(v, mn, mx) { return Math.max(mn, Math.min(mx, v)); }
+            function rand(a, b) { return a + Math.random() * (b - a); }
+            function dist(x1, y1, x2, y2) { return Math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2); } // FIXED MISSING FUNCTION
+
+            function cacheBackgrounds() {
+                if (bgCached) return;
+
+                renderSky(getCtx(skyDay), ['#1976d2', '#42a5f5', '#64b5f6', '#bbdefb', '#e3f2fd'], 0);
+                renderFg(getCtx(fgDay), '#388e3c', '#2e7d32', '#1b5e20');
+
+                renderSky(getCtx(skySunset), ['#0a0314', '#1c0933', '#46134a', '#871a47', '#c24b45'], 1);
+                renderFg(getCtx(fgSunset), '#3b0e35', '#200726', '#0e0314');
+
+                renderSky(getCtx(skyNight), ['#020105', '#04020a', '#080514', '#0d0724', '#130b33'], 2);
+                renderFg(getCtx(fgNight), '#120a21', '#0b0514', '#05020a');
+
+                bgCached = true;
+            }
+
+            function renderSky(c, colors, sunType) {
+                const sky = c.createLinearGradient(0, 0, 0, Math.max(1, H * 0.8));
+                sky.addColorStop(0, colors[0]); sky.addColorStop(0.3, colors[1]);
+                sky.addColorStop(0.6, colors[2]); sky.addColorStop(0.85, colors[3]);
+                sky.addColorStop(1, colors[4]);
+                c.fillStyle = sky; c.fillRect(0, 0, W, H);
+
+                if (sunType === 2) {
+                    c.fillStyle = '#ffffff';
+                    for(let i=0; i<150; i++) {
+                        c.globalAlpha = rand(0.2, 0.9);
+                        c.beginPath(); c.arc(rand(0, W), rand(0, H*0.7), rand(0.5, 1.5), 0, Math.PI*2); c.fill();
+                    }
+                    c.globalAlpha = 1;
+                }
+
+            }
+
+            function renderFg(c, h1, h2, h3) {
+                c.clearRect(0, 0, W, H);
+                drawHill(c, H * 0.55, 0.7, h1, 0.8);
+                drawHill(c, H * 0.65, 0.5, h2, 0.9);
+                drawHill(c, H * 0.75, 0.35, h3, 1.0);
+            }
+
+            function drawHill(c, baseY, freq, color, opacity) {
+                c.save(); c.globalAlpha = opacity; c.fillStyle = color;
+                c.beginPath(); c.moveTo(0, H);
+                for (let x = 0; x <= W; x += 4) {
+                    const y = baseY + Math.sin(x * freq * 0.003 + 1) * 45 + Math.sin(x * freq * 0.007 + 3) * 20 + Math.sin(x * freq * 0.001) * 60;
+                    c.lineTo(x, y);
+                }
+                c.lineTo(W, H); c.closePath(); c.fill(); c.restore();
+            }
+
+            let grasses = [];
+            function initGrasses() {
+                grasses = [];
+                for (let i = 0; i < 1200; i++) {
+                    grasses.push({
+                        gx: rand(0, 1), 
+                        gyOffset: Math.pow(rand(0, 1), 1.5) * 0.20,
+                        gh: rand(20, 60), // Sedikit lebih tinggi
+                        swayBase: rand(-8, 8),
+                        swayPhase: rand(0, Math.PI * 2),
+                        width: rand(2.0, 4.5), // Sedikit lebih lebar di bagian bawah
+                        colorMod: rand(0.7, 1.15) // Variasi warna natural (terang/gelap)
+                    });
+                }
+                grasses.sort((a, b) => a.gyOffset - b.gyOffset);
+            }
+
+            function drawDynamicGrass(darkness) {
+                ctx.save();
+                
+                // Siang: Angin kencang tapi wajar (25), Malam: Angin sepoi-sepoi (4)
+                const windSpeed = lerp(3.0, 0.4, darkness); 
+                const windPower = lerp(25, 4, darkness);
+                
+                const r = Math.floor(lerp(27, 4, darkness));
+                const g = Math.floor(lerp(94, 2, darkness));
+                const b = Math.floor(lerp(32, 8, darkness));
+                
+                const globalGust = Math.sin(frameCount * 0.015 * windSpeed) * Math.sin(frameCount * 0.005 * windSpeed);
+                
+                const grassBase = H * 0.82;
+
+                for (const gr of grasses) {
+                    const gx = gr.gx * W;
+                    const gy = grassBase + H * gr.gyOffset;
+                    
+                    const windWave = Math.sin(gr.gx * 10 + frameCount * 0.05 * windSpeed + gr.swayPhase);
+                    
+                    const dynamicSway = (windWave + globalGust * 1.5) * windPower;
+                    const totalSway = gr.swayBase + dynamicSway;
+                    
+                    const depthAlpha = lerp(0.5, 1.0, gr.gyOffset / 0.20);
+                    
+                    // Modifikasi warna unik per helai rumput agar tidak terlihat seperti plastik
+                    const rr = Math.floor(r * depthAlpha * gr.colorMod);
+                    const gg = Math.floor(g * depthAlpha * gr.colorMod);
+                    const bb = Math.floor(b * depthAlpha * gr.colorMod);
+                    
+                    ctx.fillStyle = `rgba(${rr},${gg},${bb}, ${lerp(0.9, 0.98, darkness)})`;
+                    
+                    // MENGGAMBAR RUMPUT ASLI (Mengerucut tajam di ujung)
+                    ctx.beginPath();
+                    // Titik Kiri Bawah
+                    ctx.moveTo(gx - gr.width / 2, gy);
+                    // Lengkungan naik ke ujung (Tip)
+                    ctx.quadraticCurveTo(gx + totalSway * 0.4, gy - gr.gh * 0.6, gx + totalSway, gy - gr.gh);
+                    // Lengkungan turun ke Titik Kanan Bawah
+                    ctx.quadraticCurveTo(gx + totalSway * 0.6 + gr.width / 2, gy - gr.gh * 0.5, gx + gr.width / 2, gy);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+
+            let clouds = [];
+            function initClouds() {
+                clouds = [];
+                for (let i = 0; i < 6; i++) {
+                    clouds.push({ x: rand(-200, W+200), y: rand(20, H*0.4), w: rand(200, 500), h: rand(30, 70), speed: rand(0.05, 0.15) });
+                }
+            }
+
+            function drawClouds(darkness, rainIntensity = 0) {
+                for (const c of clouds) {
+                    c.x += c.speed;
+                    if (c.x > W + c.w) c.x = -c.w;
+                    ctx.save();
+                    
+                    // Awan menjadi lebih tebal dan gelap saat hujan
+                    ctx.globalAlpha = lerp(lerp(0.5, 0.25, darkness), 0.9, rainIntensity);
+                    
+                    const r = Math.floor(lerp(lerp(255, 34, darkness), 74, rainIntensity));
+                    const g = Math.floor(lerp(lerp(255, 11, darkness), 85, rainIntensity));
+                    const b = Math.floor(lerp(lerp(255, 52, darkness), 104, rainIntensity));
+                    ctx.fillStyle = `rgb(${r},${g},${b})`;
+                    
+                    const cx = c.x, cy = c.y;
+                    ctx.beginPath(); ctx.ellipse(cx, cy, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.ellipse(cx - c.w * 0.25, cy + 5, c.w * 0.35, c.h * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.ellipse(cx + c.w * 0.28, cy + 3, c.w * 0.3, c.h * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            let raindrops = [];
+            function initRain() {
+                raindrops = [];
+                for(let i = 0; i < 400; i++) {
+                    raindrops.push({
+                        x: rand(-500, W + 500),
+                        y: rand(-H, H),
+                        l: rand(15, 45),
+                        v: rand(25, 40)
+                    });
+                }
+            }
+
+            function drawRain(rainIntensity, windSpeed) {
+                if (rainIntensity <= 0.01) return;
+                ctx.save();
+                ctx.strokeStyle = `rgba(180, 200, 230, ${rainIntensity * 0.55})`;
+                ctx.lineWidth = 1.5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                
+                const globalWind = Math.sin(frameCount * 0.015 * windSpeed) * 4;
+                
+                for (let r of raindrops) {
+                    if (r.y > H + 50) {
+                        r.y = rand(-100, -10);
+                        r.x = rand(-500, W + 500);
+                    }
+                    r.y += r.v;
+                    r.x += globalWind * 1.5;
+                    
+                    ctx.moveTo(r.x, r.y);
+                    ctx.lineTo(r.x - globalWind * 1.5, r.y - r.l);
+                }
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            const FLOWER_PALETTES = [
+                { petals: '#ff7eb3', center: '#ff758c', glow: 'rgba(255, 126, 179, 0.4)' },
+                { petals: '#a18cd1', center: '#fbc2eb', glow: 'rgba(161, 140, 209, 0.4)' },
+                { petals: '#4facfe', center: '#00f2fe', glow: 'rgba(79, 172, 254, 0.4)' },
+                { petals: '#fa709a', center: '#fee140', glow: 'rgba(250, 112, 154, 0.4)' },
+                { petals: '#f6d365', center: '#fda085', glow: 'rgba(246, 211, 101, 0.4)' }
+            ];
+            let flowers = [];
+
+            function initFlowers() {
+                flowers = [];
+                const count = Math.max(5, Math.floor(W * H / 100000));
+                for (let i = 0; i < count; i++) {
+                    const p = FLOWER_PALETTES[Math.floor(Math.random() * FLOWER_PALETTES.length)];
+                    flowers.push({
+                        x: rand(80, W - 80), y: rand(H * 0.6, H - 50), size: rand(14, 20), petalCount: Math.floor(rand(5, 8)),
+                        color: p.petals, centerColor: p.center, glowColor: p.glow, stemH: rand(30, 60), sway: rand(0, 6.28), bloomPhase: rand(0, 6.28)
+                    });
+                }
+            }
+
+            function drawFlowers(darkness) {
+                for (const f of flowers) {
+                    const sway = Math.sin(frameCount * 0.015 + f.sway) * 4;
+                    const bloom = 0.85 + Math.sin(frameCount * 0.02 + f.bloomPhase) * 0.15;
+                    const sz = f.size * bloom;
+                    const fx = f.x + sway, fy = f.y - f.stemH;
+
+                    ctx.save();
+                    
+                    const stemR = Math.floor(lerp(46, 14, darkness));
+                    const stemG = Math.floor(lerp(125, 3, darkness));
+                    const stemB = Math.floor(lerp(50, 20, darkness));
+                    ctx.strokeStyle = `rgb(${stemR},${stemG},${stemB})`; ctx.lineWidth = 3;
+                    ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.quadraticCurveTo(f.x + sway * 0.5, f.y - f.stemH * 0.5, fx, fy); ctx.stroke();
+
+                    ctx.fillStyle = ctx.strokeStyle;
+                    ctx.beginPath(); ctx.ellipse(f.x + sway * 0.3 + 8, f.y - f.stemH * 0.4, 8, 4, 0.5, 0, Math.PI * 2); ctx.fill();
+
+                    if (darkness > 0.2) {
+                        ctx.globalCompositeOperation = 'screen';
+                        const glowRadius = Math.max(1, sz * 3.5);
+                        ctx.globalAlpha = Math.max(0, (0.5 + Math.sin(frameCount * 0.05 + f.sway) * 0.2) * darkness);
+                        const glow = ctx.createRadialGradient(fx, fy, 0, fx, fy, glowRadius);
+                        glow.addColorStop(0, f.glowColor); glow.addColorStop(1, 'rgba(0,0,0,0)');
+                        ctx.fillStyle = glow; ctx.fillRect(fx - glowRadius, fy - glowRadius, glowRadius * 2, glowRadius * 2);
+                        ctx.globalCompositeOperation = 'source-over';
+                        ctx.globalAlpha = 1;
+                    }
+
+                    for (let i = 0; i < f.petalCount; i++) {
+                        const angle = (i / f.petalCount) * Math.PI * 2 + frameCount * 0.002;
+                        ctx.save(); ctx.translate(fx + Math.cos(angle) * sz * 0.5, fy + Math.sin(angle) * sz * 0.5);
+                        ctx.rotate(angle); ctx.fillStyle = f.color;
+                        ctx.beginPath(); ctx.ellipse(0, 0, sz * 0.6, sz * 0.35, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+                    }
+                    ctx.fillStyle = f.centerColor;
+                    ctx.beginPath(); ctx.arc(fx, fy, sz * 0.25, 0, Math.PI * 2); ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            let particles = [], fireflies = [];
+            
+            function initFireflies() {
+                fireflies = [];
+                for (let i = 0; i < 40; i++) {
+                    fireflies.push({
+                        x: rand(0, W), y: rand(H * 0.4, H), size: rand(1, 3.5),
+                        vx: rand(-0.5, 0.5), vy: rand(-0.3, 0.3), phase: rand(0, 6.28),
+                        color: Math.random() > 0.5 ? '#d4ff00' : '#a8ff78'
+                    });
+                }
+            }
+
+            function drawFireflies(darkness) {
+                if (darkness < 0.1) return; 
+                
+                ctx.globalCompositeOperation = 'screen';
+                for (const f of fireflies) {
+                    f.vx += (Math.random() - 0.5) * 0.05; f.vy += (Math.random() - 0.5) * 0.05;
+                    f.vx = clamp(f.vx, -1, 1); f.vy = clamp(f.vy, -1, 1);
+                    f.x += f.vx; f.y += f.vy;
+
+                    if (f.x < -20) f.x = W + 20; if (f.x > W + 20) f.x = -20;
+                    if (f.y < H * 0.3) f.y = H + 20; if (f.y > H + 20) f.y = H * 0.3;
+
+                    const flicker = Math.max(0, (0.3 + Math.sin(frameCount * 0.05 + f.phase) * 0.7) * darkness);
+                    if (flicker > 0) {
+                        ctx.save(); ctx.fillStyle = f.color;
+                        ctx.globalAlpha = clamp(flicker * 0.3, 0, 1); ctx.beginPath(); ctx.arc(f.x, f.y, Math.max(1, f.size * 3), 0, Math.PI * 2); ctx.fill();
+                        ctx.globalAlpha = clamp(flicker, 0, 1); ctx.beginPath(); ctx.arc(f.x, f.y, Math.max(1, f.size), 0, Math.PI * 2); ctx.fill();
+                        ctx.restore();
+                    }
+                }
+                ctx.globalCompositeOperation = 'source-over';
+            }
+
+            function updateAndDrawParticles() {
+                ctx.globalCompositeOperation = 'screen';
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx; p.y += p.vy; p.vy += 0.01; p.vx *= 0.98; p.life--;
+                    if (p.life <= 0) { particles.splice(i, 1); continue; }
+                    
+                    const alpha = clamp(p.life / p.maxLife, 0, 1);
+                    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rotation);
+                    ctx.globalAlpha = alpha * 0.4; ctx.fillStyle = p.color;
+                    ctx.beginPath(); ctx.arc(0, 0, Math.max(1, p.size * 2), 0, Math.PI * 2); ctx.fill();
+                    ctx.globalAlpha = alpha * 0.9;
+                    ctx.beginPath(); ctx.ellipse(0, 0, Math.max(1, p.size), Math.max(1, p.size * 0.5), 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.restore();
+                }
+                ctx.globalCompositeOperation = 'source-over';
+            }
+
+            const butterfly = {
+                x: 0, y: 0, targetX: 0, targetY: 0, 
+                vx: 0, vy: 0, angle: 0, wingAngle: 0, wingSpeed: 0.1,
+                size: 45, state: 'idle', stateTimer: 0, idleTimer: 0, bodyBob: 0
+            };
+
+            // --- FOX SYSTEM ---
+            const fox = {
+                x: 0, y: 0, vx: 0, vy: 0, 
+                state: 'idle', stateTimer: 0,
+                faceDir: 1, animPhase: 0, targetX: 0
+            };
+
+            function initFox() {
+                fox.x = W * 0.7; fox.y = H - 50; 
+                fox.state = 'idle'; fox.stateTimer = 0;
+            }
+            
+            function updateAndDrawFox(darkness) {
+                const f = fox;
+                f.vy += 0.5; // Gravity
+                f.x += f.vx; f.y += f.vy;
+
+                // Ground collision
+                const groundY = H - 35;
+                if (f.y > groundY) { f.y = groundY; f.vy = 0; }
+
+                f.stateTimer++;
+
+                // Fox AI
+                if (f.state === 'idle') {
+                    f.vx *= 0.8;
+                    if (f.stateTimer > 100 + Math.random() * 200) {
+                        f.stateTimer = 0;
+                        if (Math.random() > 0.5) {
+                            f.state = 'walk';
+                            f.targetX = f.x + (Math.random() > 0.5 ? 200 : -200);
+                        } else {
+                            f.state = 'sit';
+                        }
+                    }
+                } else if (f.state === 'walk') {
+                    const dx = f.targetX - f.x;
+                    f.faceDir = dx > 0 ? 1 : -1;
+                    f.vx += f.faceDir * 0.1;
+                    if (Math.abs(f.vx) > 1.5) f.vx = f.faceDir * 1.5;
+                    f.animPhase += 0.15 * Math.abs(f.vx);
+                    
+                    if (Math.abs(dx) < 20 || f.stateTimer > 400 || f.x < 50 || f.x > W - 50) {
+                        f.state = 'idle'; f.stateTimer = 0;
+                    }
+                } else if (f.state === 'sit') {
+                    f.vx *= 0.8;
+                    if (f.stateTimer > 150 + Math.random() * 200) {
+                        f.state = 'idle'; f.stateTimer = 0;
+                    }
+                } else if (f.state === 'run') {
+                    const dx = f.targetX - f.x;
+                    f.faceDir = dx > 0 ? 1 : -1;
+                    f.vx += f.faceDir * 0.4;
+                    if (Math.abs(f.vx) > 6.0) f.vx = f.faceDir * 6.0;
+                    f.animPhase += 0.25 * Math.abs(f.vx);
+                    
+                    if (Math.abs(dx) < 50 || f.x < -100 || f.x > W + 100 || f.stateTimer > 300) {
+                        f.state = 'idle'; f.stateTimer = 0;
+                    }
+                }
+
+                f.x = clamp(f.x, -50, W + 50);
+
+                // DRAW FOX
+                ctx.save();
+                ctx.translate(f.x, f.y);
+                ctx.scale(f.faceDir, 1);
+                
+                // Warna dasar Rubah Krem (Fennec / Sand Fox) dipengaruhi kegelapan malam
+                const foxOrange = `rgb(${Math.floor(240 - 160*darkness)}, ${Math.floor(215 - 150*darkness)}, ${Math.floor(175 - 120*darkness)})`; // Krem pasir
+                const foxWhite = `rgb(${Math.floor(255 - 170*darkness)}, ${Math.floor(250 - 170*darkness)}, ${Math.floor(240 - 160*darkness)})`; // Putih gading
+                const foxDark = `rgb(${Math.floor(140 - 100*darkness)}, ${Math.floor(100 - 70*darkness)}, ${Math.floor(70 - 50*darkness)})`; // Coklat tua untuk telinga/kaki
+                
+                let bodyY = 0, headAngle = 0, tailAngle = 0;
+                
+                if (f.state === 'sit') {
+                    bodyY = 15;
+                    headAngle = Math.sin(frameCount * 0.02) * 0.2;
+                    tailAngle = -Math.PI / 4 + Math.sin(frameCount * 0.05) * 0.1;
+                } else {
+                    bodyY = Math.sin(f.animPhase * 2) * 2;
+                    headAngle = Math.sin(f.animPhase) * 0.1;
+                    tailAngle = Math.sin(f.animPhase) * 0.3 + (f.state === 'run' ? 0.5 : 0);
+                }
+
+                ctx.translate(0, bodyY);
+
+                // Draw Legs helper (Lebih Realistis dengan paha tebal)
+                const drawLeg = (offsetX, offsetY, phaseOffset, isFront, isBackLayer) => {
+                    let footX, footY, kneeX, kneeY;
+                    if (f.state === 'sit') {
+                        if (isFront) {
+                            footX = offsetX + 5; footY = offsetY + 35 - bodyY; kneeX = offsetX + 10; kneeY = offsetY + 15;
+                        } else {
+                            footX = offsetX + 10; footY = offsetY + 35 - bodyY; kneeX = offsetX + 15; kneeY = offsetY;
+                        }
+                    } else if (f.state === 'idle') {
+                        footX = offsetX; footY = offsetY + 35 - bodyY; kneeX = offsetX + (isFront ? 5 : -5); kneeY = offsetY + 15;
+                    } else { // walk/run
+                        const p = f.animPhase + phaseOffset;
+                        footX = offsetX + Math.cos(p) * 15;
+                        footY = offsetY + 35 - bodyY + Math.min(0, Math.sin(p) * 12);
+                        kneeX = offsetX + Math.cos(p - 1.0) * 5;
+                        kneeY = offsetY + 15;
+                    }
+
+                    // Gambar paha (thigh)
+                    ctx.fillStyle = isBackLayer ? foxDark : foxOrange;
+                    ctx.beginPath();
+                    ctx.moveTo(offsetX - 8, offsetY - 5);
+                    ctx.quadraticCurveTo(offsetX - 10, kneeY, kneeX - 3, kneeY);
+                    ctx.lineTo(kneeX + 3, kneeY);
+                    ctx.quadraticCurveTo(offsetX + 10, offsetY, offsetX + 8, offsetY - 5);
+                    ctx.fill();
+
+                    // Gambar betis & kaki bawah
+                    ctx.strokeStyle = isBackLayer ? foxDark : foxOrange;
+                    ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(kneeX, kneeY);
+                    ctx.quadraticCurveTo(kneeX, footY - 5, footX, footY);
+                    ctx.stroke();
+                    
+                    // Kaus kaki gelap
+                    ctx.strokeStyle = foxDark; ctx.lineWidth = 3.6;
+                    ctx.beginPath(); ctx.moveTo(footX - (footX - kneeX)*0.4, footY - (footY - kneeY)*0.4); ctx.lineTo(footX, footY); ctx.stroke();
+                };
+
+                // Back legs (Back Layer)
+                drawLeg(-15, -15, Math.PI, false, true); // hind back
+                drawLeg(10, -10, 0, true, true);  // front back
+
+                // Tail (Lebih lebat dan melengkung realistis)
+                ctx.save();
+                ctx.translate(-25, -15);
+                ctx.rotate(tailAngle);
+                ctx.beginPath();
+                ctx.moveTo(0, 0); 
+                ctx.bezierCurveTo(-15, 10, -35, 15, -45, 5); // Bawah ekor
+                ctx.bezierCurveTo(-50, -5, -30, -10, 0, -5); // Atas ekor
+                ctx.fillStyle = foxOrange; ctx.fill();
+                // Ujung ekor putih
+                ctx.beginPath();
+                ctx.moveTo(-35, 12); ctx.bezierCurveTo(-45, 15, -50, -5, -30, -8);
+                ctx.bezierCurveTo(-38, -2, -38, 8, -35, 12);
+                ctx.fillStyle = foxWhite; ctx.fill();
+                ctx.restore();
+
+                // Body (Anatomi realistis menggunakan Bezier)
+                ctx.fillStyle = foxOrange;
+                ctx.beginPath();
+                if (f.state === 'sit') {
+                    ctx.moveTo(5, -25); // Dada atas
+                    ctx.bezierCurveTo(15, -10, 15, 10, 5, 20); // Dada ke perut
+                    ctx.bezierCurveTo(0, 25, -15, 25, -20, 15); // Pantat bawah
+                    ctx.bezierCurveTo(-25, 0, -15, -20, -5, -25); // Punggung
+                } else {
+                    ctx.moveTo(15, -15); // Dada depan
+                    ctx.bezierCurveTo(5, -5, -10, -5, -20, -10); // Perut bawah
+                    ctx.bezierCurveTo(-30, -15, -30, -25, -15, -28); // Pantat belakang
+                    ctx.bezierCurveTo(-5, -28, 5, -25, 15, -15); // Punggung atas
+                }
+                ctx.fill();
+                
+                // Belly / Fluff
+                ctx.fillStyle = foxWhite;
+                ctx.beginPath();
+                if (f.state === 'sit') {
+                    ctx.moveTo(5, -25); ctx.bezierCurveTo(15, -10, 10, 5, 0, 15);
+                    ctx.bezierCurveTo(5, 5, 5, -15, 0, -25);
+                } else {
+                    ctx.moveTo(15, -15); ctx.bezierCurveTo(20, -10, 10, -2, -5, -8);
+                    ctx.bezierCurveTo(5, -8, 10, -13, 10, -18);
+                }
+                ctx.fill();
+
+                // Front legs (Front Layer)
+                drawLeg(-15, -15, 0, false, false); // hind front
+                drawLeg(10, -10, Math.PI, true, false);   // front front
+
+                // Head (Lebih runcing seperti rubah asli)
+                ctx.save();
+                ctx.translate(f.state==='sit' ? 5 : 20, f.state==='sit' ? -30 : -25);
+                ctx.rotate(headAngle);
+                
+                // Ears (Lebih besar dan runcing)
+                ctx.fillStyle = foxDark;
+                ctx.beginPath(); ctx.moveTo(-3, -5); ctx.lineTo(-12, -22); ctx.lineTo(2, -10); ctx.fill();
+                ctx.fillStyle = foxOrange;
+                ctx.beginPath(); ctx.moveTo(4, -8); ctx.lineTo(2, -25); ctx.lineTo(12, -8); ctx.fill();
+                
+                // Face shape
+                ctx.fillStyle = foxOrange;
+                ctx.beginPath(); 
+                ctx.moveTo(10, -8); ctx.quadraticCurveTo(-5, -10, -5, 5); ctx.quadraticCurveTo(5, 15, 15, 5);
+                ctx.fill();
+
+                // Snout (Mancung)
+                ctx.beginPath(); ctx.moveTo(5, 5); ctx.lineTo(22, 7); ctx.lineTo(14, -5); ctx.fill();
+                ctx.fillStyle = foxWhite;
+                ctx.beginPath(); ctx.moveTo(-5, 5); ctx.lineTo(22, 7); ctx.lineTo(5, 12); ctx.fill();
+                
+                // Nose
+                ctx.fillStyle = '#111';
+                ctx.beginPath(); ctx.arc(22, 7, 2, 0, Math.PI*2); ctx.fill();
+                
+                // Eye (Agak sipit/tajam)
+                ctx.fillStyle = '#111';
+                ctx.beginPath(); ctx.ellipse(9, -2, 2, 1, -0.2, 0, Math.PI*2); ctx.fill();
+                
+                ctx.restore();
+                ctx.restore();
+            }
+
+            function initButterfly() {
+                butterfly.x = W * 0.5; butterfly.y = H * 0.4;
+                butterfly.targetX = butterfly.x; butterfly.targetY = butterfly.y;
+                butterfly.state = 'idle';
+            }
+
+            function triggerFly(tx, ty) {
+                if (butterfly.state === 'flying') return;
+                butterfly.state = 'flying'; butterfly.stateTimer = 0; butterfly.wingSpeed = 0.5 + rand(0, 0.2);
+                butterfly.targetX = tx || rand(W * 0.1, W * 0.9);
+                butterfly.targetY = ty || rand(H * 0.15, H * 0.65);
+                
+                for (let i = 0; i < 20; i++) {
+                    const a = rand(0, Math.PI * 2);
+                    particles.push({
+                        x: butterfly.x, y: butterfly.y, vx: Math.cos(a)*rand(1,3), vy: Math.sin(a)*rand(1,3)-0.5,
+                        size: rand(1.5,4), color: Math.random()>0.5?'#ffcc80':'#ff9a00', life: rand(50,90), maxLife: 90, rotation: rand(0,6.28)
+                    });
+                }
+            }
+
+            function updateAndDrawButterfly(darkness) {
+                const b = butterfly;
+                b.bodyBob += 0.06; b.wingAngle += b.wingSpeed;
+
+                if (b.state === 'idle') {
+                    b.idleTimer++; b.wingSpeed = lerp(b.wingSpeed, 0.15, 0.05); // Kepakan santai saat hover
+                    b.x += Math.sin(frameCount * 0.01) * 0.15; b.y += Math.cos(frameCount * 0.013) * 0.1;
+                    if (b.idleTimer > 200 + Math.random() * 300) { b.idleTimer = 0; triggerFly(); }
+                } else if (b.state === 'flying') {
+                    b.stateTimer++; 
+                    // Kupu-kupu bermanuver TIDAK melayang, ia mengepak konstan dan agresif!
+                    const targetWingSpeed = 0.45 + Math.sin(frameCount * 0.1) * 0.05;
+                    b.wingSpeed = lerp(b.wingSpeed, targetWingSpeed, 0.1);
+
+                    const dx = b.targetX - b.x, dy = b.targetY - b.y, d = Math.max(1, Math.sqrt(dx*dx + dy*dy));
+
+                    // Fisika Aerodinamika (Flap Power):
+                    // Kupu-kupu mendapat dorongan maju SAAT sayap mengayun ke bawah (downstroke)
+                    const flapPower = Math.max(0, Math.sin(b.wingAngle - Math.PI/2)); 
+                    b.vx += (dx/d) * 0.25 * (flapPower + 0.2); 
+                    b.vy += (dy/d) * 0.25 * (flapPower + 0.2); 
+                    b.vy += 0.05; // Gaya gravitasi alami (sedikit jatuh saat sayap ke atas)
+
+                    const speed = Math.sqrt(b.vx*b.vx + b.vy*b.vy);
+                    if (speed > 5.0) { b.vx = (b.vx/speed)*5.0; b.vy = (b.vy/speed)*5.0; }
+                    
+                    b.vx *= 0.97; b.vy *= 0.97; // Gesekan udara
+                    // Gerakan meliuk acak (angin/flutter)
+                    b.vx += Math.sin(frameCount * 0.05) * 0.3; b.vy += Math.cos(frameCount * 0.04) * 0.3;
+                    
+                    b.x += b.vx; b.y += b.vy;
+                    
+                    // Logika manuver 3D sangat halus
+                    if (b.faceDir === undefined) { b.faceDir = 1; b.pitch = 0; }
+                    
+                    const targetFaceDir = dx >= 0 ? 1 : -1;
+                    // Putaran badan 3D (banking) harus relatif cepat agar kupu-kupu tidak
+                    // terlihat seperti kertas gepeng (skala mendekati 0) terlalu lama.
+                    b.faceDir = lerp(b.faceDir, targetFaceDir, 0.2); 
+                    
+                    const targetPitch = clamp(b.vy * 0.08, -0.4, 0.4); 
+                    b.pitch = lerp(b.pitch, targetPitch, 0.03); // Menukik sangat luwes
+
+                    if (Math.random() > 0.4) particles.push({x:b.x+rand(-15,15), y:b.y+rand(-10,10), vx:-b.vx*0.2+rand(-0.5,0.5), vy:-b.vy*0.1+rand(-0.5,0.5), size:rand(1.5,3), color:'#ff9a00', life:rand(30,60), maxLife:60, rotation:rand(0,6.28)});
+                    
+                    if (d < 25 || b.stateTimer > 400) { b.state = 'idle'; b.idleTimer = 0; b.wingSpeed = 0.08; }
+                    b.x = clamp(b.x, 30, W-30); b.y = clamp(b.y, 30, H-30);
+                }
+
+                const wingFlap = Math.sin(b.wingAngle), s = Math.max(1, b.size);
+                ctx.save(); ctx.translate(b.x, b.y + Math.sin(b.bodyBob)*1.5); 
+                
+                if (b.faceDir !== undefined) {
+                    ctx.scale(b.faceDir, 1); // 3D Turnaround
+                    ctx.rotate(b.pitch);     // Smooth pitch
+                }
+
+                // Lazy-init static gradients for 120 FPS performance (avoiding createRadialGradient per frame)
+                if (!b.gradHind) {
+                    b.gradHind = ctx.createRadialGradient(-s*0.4, -s*0.3, 0, -s*0.4, -s*0.3, s*1.0);
+                    b.gradHind.addColorStop(0, `rgba(255, 154, 0, 0.95)`);
+                    b.gradHind.addColorStop(0.6, `rgba(157, 47, 2, 0.95)`); 
+                    b.gradHind.addColorStop(1, 'rgba(58, 0, 3, 0.95)');
+                    b.gradFore = ctx.createRadialGradient(0, -s*0.5, 0, 0, -s*0.5, s*1.5);
+                    b.gradFore.addColorStop(0, `rgba(255, 154, 0, 0.95)`); 
+                    b.gradFore.addColorStop(0.5, `rgba(157, 2, 8, 0.95)`); 
+                    b.gradFore.addColorStop(1, 'rgba(58, 0, 3, 0.95)');
+                }
+
+                // Flap 1.0: Sayap tegak di atas punggung (upstroke penuh)
+                // Flap 0.0: Sayap horizontal mendatar sejajar kamera (garis tipis)
+                // Kupu-kupu asli TIDAK mengayunkan sayap hingga menyentuh bawah perut (-1.0).
+                // Kita batasi ayunan ke bawah (downstroke) maksimal sedikit di bawah horizontal (-0.3).
+                const flapNear = 0.35 + Math.sin(b.wingAngle) * 0.65;
+                const flapFar = 0.35 + Math.sin(b.wingAngle - 0.4) * 0.65;
+                
+                // Lebarkan lenturan (flex) ujung sayap agar seimbang dengan kepakan lebar
+                const flexNear = -Math.cos(b.wingAngle) * 0.6;
+                const flexFar = -Math.cos(b.wingAngle - 0.4) * 0.6;
+                
+                // Shadow paling gelap saat sayap mendatar (menyusut mendekati 0)
+                const shadowNear = 1 - Math.abs(flapNear);
+                const shadowFar = 1 - Math.abs(flapFar);
+
+                // Ultra-fast wing renderer for 120 FPS
+                const drawWings = (flap, flex, shadow, isFar) => {
+                    ctx.save();
+                    if (isFar) {
+                        ctx.translate(s*0.05, -s*0.1); 
+                        ctx.scale(0.85, flap); 
+                    } else {
+                        ctx.scale(1, flap);
+                    }
+
+                    // --- SAYAP BELAKANG (Hindwing) ---
+                    ctx.beginPath(); ctx.moveTo(-s*0.05, 0);
+                    ctx.bezierCurveTo(-s*0.1, -s*0.2, -s*0.3, -s*0.5, -s*0.7, -s*0.7);
+                    ctx.bezierCurveTo(-s*1.2, -s*0.9, -s*1.3, -s*0.1, -s*0.9, s*0.1 + s*flex*0.7); 
+                    ctx.bezierCurveTo(-s*0.5, s*0.2, -s*0.2, 0.1, -s*0.05, 0); ctx.closePath();
+                    
+                    ctx.fillStyle = b.gradHind; ctx.fill(); 
+                    // Fast fake 3D shadow/darkness overlay (replaces expensive ctx.filter/gradients)
+                    const darkenAlpha = isFar ? 0.5 : shadow * 0.3;
+                    if (darkenAlpha > 0) { ctx.fillStyle = `rgba(0,0,0,${darkenAlpha})`; ctx.fill(); }
+                    ctx.strokeStyle = 'rgba(0,0,0,0.2)'; ctx.lineWidth = 0.5; ctx.stroke();
+
+                    // Batched Urat Sayap Belakang
+                    ctx.beginPath();
+                    for (let v=0; v<3; v++) {
+                        ctx.moveTo(-s*0.2, -s*0.1);
+                        ctx.quadraticCurveTo(-s*0.5 - v*s*0.1, -s*0.3, -s*0.8 - v*s*0.1, -s*0.5 + v*s*0.15); 
+                    }
+                    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.stroke();
+
+                    // Batched Bintik Putih Belakang
+                    ctx.beginPath();
+                    for (const [sx,sy,sr] of [[-0.85, -0.6, 0.035], [-1.05, -0.45, 0.035], [-1.15, -0.25, 0.03], [-1.0, -0.15, 0.025]]) {
+                        ctx.moveTo(s*sx, s*sy); ctx.arc(s*sx, s*sy, Math.max(1,s*sr), 0, Math.PI*2); 
+                    }
+                    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill();
+
+                    // --- SAYAP DEPAN (Forewing) ---
+                    ctx.beginPath(); ctx.moveTo(0,0);
+                    ctx.bezierCurveTo(s*0.2, -s*0.4, s*0.4, -s*1.2, s*0.1, -s*1.6 + s*flex); 
+                    ctx.bezierCurveTo(-s*0.2, -s*1.7 + s*flex, -s*0.5, -s*1.2, -s*0.6, -s*0.8);
+                    ctx.bezierCurveTo(-s*0.4, -s*0.3, -s*0.1, -s*0.1, 0,0); ctx.closePath();
+                    
+                    ctx.fillStyle = b.gradFore; ctx.fill(); 
+                    if (darkenAlpha > 0) { ctx.fillStyle = `rgba(0,0,0,${darkenAlpha})`; ctx.fill(); }
+                    ctx.strokeStyle = 'rgba(0,0,0,0.2)'; ctx.stroke();
+
+                    // Batched Urat Sayap Depan
+                    ctx.beginPath();
+                    for (let v=0; v<4; v++) {
+                        ctx.moveTo(s*0.1, -s*0.1);
+                        ctx.quadraticCurveTo(s*0.1 - v*s*0.1, -s*0.7, s*0.05 - v*s*0.2, -s*1.2 + v*s*0.2); 
+                    }
+                    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.stroke();
+
+                    // Batched Bintik Putih Depan
+                    ctx.beginPath();
+                    for (const [sx,sy,sr] of [[0.05, -1.45, 0.04], [-0.1, -1.25, 0.04], [-0.3, -1.0, 0.035], [-0.4, -0.7, 0.035], [-0.45, -0.45, 0.03]]) {
+                        ctx.moveTo(s*sx, s*sy); ctx.arc(s*sx, s*sy, Math.max(1,s*sr), 0, Math.PI*2);
+                    }
+                    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill();
+                    ctx.restore();
+                };
+
+                // 1. Gambar Sayap Jauh
+                drawWings(flapFar, flexFar, shadowFar, true);
+
+                // 2. Gambar Tubuh Profil Samping (Side Profile)
+                ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 0.8;
+                ctx.beginPath(); // Batched legs
+                for (let i=0; i<3; i++) { 
+                    ctx.moveTo(0, s*0.05); ctx.lineTo(-s*0.05 + i*s*0.05, s*0.15); ctx.lineTo(-s*0.08 + i*s*0.08, s*0.25);
+                }
+                ctx.stroke();
+
+                ctx.fillStyle = '#111'; ctx.beginPath(); 
+                ctx.ellipse(-s*0.1, 0, s*0.25, s*0.06, -0.15, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = '#222'; ctx.beginPath(); 
+                ctx.ellipse(s*0.1, -s*0.02, s*0.1, s*0.05, 0.2, 0, Math.PI*2); ctx.fill();
+
+                ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(s*0.2, -s*0.03, s*0.045, 0, Math.PI*2); ctx.fill(); 
+                
+                ctx.fillStyle = `rgb(255, ${Math.floor(215 + 40*darkness)}, ${Math.floor(0 + 255*darkness)})`; 
+                ctx.beginPath(); ctx.arc(s*0.22, -s*0.05, s*0.02, 0, Math.PI*2); ctx.fill(); 
+
+                ctx.strokeStyle = '#111'; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+                const aA = Math.sin(b.wingAngle*0.5) * 0.1;
+                ctx.globalAlpha = 0.5; 
+                ctx.beginPath(); ctx.moveTo(s*0.2, -s*0.05); ctx.quadraticCurveTo(s*0.35, -s*0.1 + aA, s*0.4, -s*0.2 + aA); ctx.stroke();
+                ctx.globalAlpha = 1;   
+                ctx.beginPath(); ctx.moveTo(s*0.2, -s*0.05); ctx.quadraticCurveTo(s*0.4, -s*0.05 + aA, s*0.45, -s*0.15 + aA); ctx.stroke();
+                ctx.beginPath(); ctx.arc(s*0.45, -s*0.15 + aA, 1.5, 0, Math.PI*2); ctx.fill();
+
+                // 3. Gambar Sayap Dekat
+                drawWings(flapNear, flexNear, shadowNear, false);
+                ctx.restore();
+            }
+
+            canvas.addEventListener('click', e => {
+                const tx = e.touches ? e.touches[0].clientX : e.clientX;
+                const ty = e.touches ? e.touches[0].clientY : e.clientY;
+                triggerFly(tx, ty);
+                
+                // Kagetkan rubah jika diklik dekat dengannya
+                if (dist(tx, ty, fox.x, fox.y) < 150) {
+                    fox.state = 'run';
+                    fox.stateTimer = 0;
+                    fox.targetX = tx > fox.x ? -100 : W + 100; // Lari menjauh
+                }
+            });
+            canvas.addEventListener('mousemove', e => {
+                canvas.style.cursor = (dist(e.clientX, e.clientY, butterfly.x, butterfly.y) < butterfly.size * 2) ? 'pointer' : 'default';
+            });
+
+            function drawCelestialBodies(t) {
+                const cx = W / 2, cy = H * 0.85;
+                const orbitRX = W * 0.45, orbitRY = H * 0.75;
+                
+                const sunAngle = t * Math.PI * 2 - Math.PI / 2;
+                const moonAngle = sunAngle + Math.PI;
+
+                const drawBody = (angle, type) => {
+                    const x = cx + Math.cos(angle) * orbitRX;
+                    const y = cy + Math.sin(angle) * orbitRY;
+
+                    if (y > H + 150) return;
+
+                    let glowColors, coreColor, shadowColor, blur, radius;
+                    if (type === 0) {
+                        const depth = clamp((y - (cy - orbitRY)) / orbitRY, 0, 1);
+                        if (depth < 0.5) {
+                            glowColors = ['rgba(255,255,255,0.6)', 'rgba(255,255,220,0.2)', 'rgba(0,0,0,0)'];
+                            coreColor = '#ffffff'; shadowColor = '#ffffff'; blur = 60;
+                        } else {
+                            const lerpT = (depth - 0.5) * 2;
+                            glowColors = [
+                                `rgba(255, ${Math.floor(255 - 55*lerpT)}, ${Math.floor(255 - 105*lerpT)}, 0.5)`,
+                                `rgba(255, ${Math.floor(255 - 105*lerpT)}, ${Math.floor(220 - 120*lerpT)}, 0.15)`,
+                                'rgba(0,0,0,0)'
+                            ];
+                            coreColor = '#ffecd2'; shadowColor = '#fcb69f'; blur = 40;
+                        }
+                        radius = 55;
+                    } else {
+                        glowColors = ['rgba(200,220,255,0.3)', 'rgba(100,150,255,0.1)', 'rgba(0,0,0,0)'];
+                        coreColor = '#e6f0ff'; shadowColor = '#88aaff'; blur = 35;
+                        radius = 25; // Bulan lebih kecil (25)
+                    }
+
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'screen';
+                    const glowRadius = Math.max(1, H * 0.6);
+                    const glow = ctx.createRadialGradient(x, y, 0, x, y, glowRadius);
+                    glow.addColorStop(0, glowColors[0]); glow.addColorStop(0.2, glowColors[1]); glow.addColorStop(1, glowColors[2]);
+                    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, glowRadius, 0, Math.PI*2); ctx.fill();
+                    
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.fillStyle = coreColor;
+                    ctx.shadowBlur = blur;
+                    ctx.shadowColor = shadowColor;
+                    ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
+                    ctx.restore();
+                };
+
+                drawBody(sunAngle, 0); // Sun
+                drawBody(moonAngle, 1); // Moon
+            }
+
+
+            function animate(now) {
+                try {
+                    if (!now) now = performance.now();
+                    let dt = lastTime ? (now - lastTime) / (1000 / 60) : 1;
+                    if (dt > 5) dt = 1;
+                    lastTime = now;
+                    
+                    frameCount += dt; // Normalize animation speed for 120fps monitors
+                    timePhase = (now % 60000) / 60000; // Ultra-smooth real-time transition
+
+                    // Kalkulasi Mendung & Hujan (Pukul 10:00 - 14:00)
+                    // timePhase 0 & 1 = 12:00, 0.916 = 10:00, 0.0833 = 14:00
+                    let rainIntensity = 0;
+                    if (timePhase > 0.85) { // Fade in jam 9:30 - 10:00
+                        rainIntensity = clamp((timePhase - 0.85) / 0.05, 0, 1);
+                    } else if (timePhase < 0.15) { // Fade out jam 14:00 - 14:30
+                        rainIntensity = clamp((0.15 - timePhase) / 0.05, 0, 1);
+                    }
+
+                    
+                    cacheBackgrounds();
+                    
+                    let drawA, drawB, alphaB, darkness; 
+                    
+                    if (timePhase < 0.33) {
+                        const t = timePhase / 0.33;
+                        drawA = { sky: skyDay, fg: fgDay }; drawB = { sky: skySunset, fg: fgSunset };
+                        alphaB = t; darkness = t * 0.7; 
+                    } else if (timePhase < 0.66) {
+                        const t = (timePhase - 0.33) / 0.33;
+                        drawA = { sky: skySunset, fg: fgSunset }; drawB = { sky: skyNight, fg: fgNight };
+                        alphaB = t; darkness = 0.7 + t * 0.3; 
+                    } else {
+                        const t = (timePhase - 0.66) / 0.34;
+                        drawA = { sky: skyNight, fg: fgNight }; drawB = { sky: skyDay, fg: fgDay };
+                        alphaB = t; darkness = 1.0 - t; 
+                    }
+
+                    ctx.clearRect(0, 0, W, H);
+                    
+                    ctx.globalAlpha = 1; ctx.drawImage(drawA.sky, 0, 0);
+                    if (alphaB > 0) { ctx.globalAlpha = alphaB; ctx.drawImage(drawB.sky, 0, 0); }
+                    
+                    ctx.globalAlpha = 1; drawCelestialBodies(timePhase);
+                    
+                    // Efek Langit Mendung
+                    if (rainIntensity > 0) {
+                        ctx.globalAlpha = rainIntensity * 0.6;
+                        ctx.fillStyle = '#2d3748';
+                        ctx.fillRect(0, 0, W, H);
+                    }
+                    
+                    ctx.globalAlpha = 1; drawClouds(darkness, rainIntensity);
+
+                    ctx.globalAlpha = 1; ctx.drawImage(drawA.fg, 0, 0);
+                    if (alphaB > 0) { ctx.globalAlpha = alphaB; ctx.drawImage(drawB.fg, 0, 0); }
+                    
+                    ctx.globalAlpha = 1;
+                    drawDynamicGrass(darkness);
+
+                    drawFlowers(darkness);
+                    drawFireflies(darkness);
+                    updateAndDrawFox(darkness);
+                    updateAndDrawParticles();
+                    updateAndDrawButterfly(darkness);
+                    
+                    // HUJAN digambar paling depan
+                    drawRain(rainIntensity, lerp(3.0, 0.4, darkness));
+                } catch (err) {
+                    showError(`Render Error: ${err.message}\n${err.stack}`);
+                    return; // Hentikan animasi jika error
+                }
+
+                requestAnimationFrame(animate);
+            }
+
+            // Initialize and wait for DOM layout calculation before running heavy canvas ops
+            setTimeout(() => {
+                initGrasses(); initClouds(); initRain(); initFlowers(); initFireflies(); initButterfly(); initFox();
+                resize(); // Force resize after layout is established to avoid W=0, H=0 issues
+                animate();
+            }, 50);
+        } catch (e) {
+            showError(`Init Error: ${e.message}\n${e.stack}`);
+        }
+
+    </script>
+</body>
+</html>

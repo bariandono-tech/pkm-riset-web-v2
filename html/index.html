@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Kupu-Kupu Monarch Premium (60FPS Optimized)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            background: #0f081c; 
+            font-family: 'Outfit', sans-serif;
+            cursor: default;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        canvas {
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+        }
+
+        .ui-layer {
+            position: fixed;
+            z-index: 10;
+            pointer-events: none;
+            display: none;
+        }
+
+        .hint {
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 15px;
+            font-weight: 300;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+            transition: opacity 1s ease;
+            white-space: nowrap;
+        }
+
+        .title {
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(28px, 5vw, 42px);
+            font-style: italic;
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+            letter-spacing: 2px;
+            white-space: nowrap;
+        }
+
+        .stats {
+            top: 30px;
+            right: 30px;
+            background: rgba(20, 10, 35, 0.4);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 16px 24px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 14px;
+            text-align: left;
+            line-height: 1.8;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .stats span {
+            color: #fcb69f;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .flower-btn {
+            position: fixed;
+            bottom: 35px;
+            right: 30px;
+            z-index: 10;
+            display: none;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: rgba(255, 255, 255, 0.9);
+            padding: 12px 26px;
+            border-radius: 30px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 15px;
+            font-weight: 400;
+            cursor: pointer;
+            pointer-events: auto;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .flower-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            border-color: rgba(255, 255, 255, 0.35);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(252, 182, 159, 0.25);
+        }
+
+        .flower-btn:active {
+            transform: translateY(1px) scale(0.96);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .hint, .flower-btn { transition: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="c" aria-label="Kupu-kupu Monarch di taman senja magis"></canvas>
+
+    <div class="ui-layer title">Senja Magis Monarch</div>
+    <div class="ui-layer stats" id="stats">
+        Penerbangan: <span id="flyCount">0</span><br>
+        Bunga Dikunjungi: <span id="flowerCount">0</span>/<span id="flowerTotal">0</span>
+    </div>
+    <div class="ui-layer hint" id="hint">Sentuh kupu-kupu untuk terbang</div>
+    <button class="flower-btn" id="addFlower" aria-label="Tambah bunga baru">✨ Tumbuhkan Bunga</button>
+
+    <script>
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d', { alpha: false }); // Optimasi: tidak butuh alpha channel di main canvas
+        const hint = document.getElementById('hint');
+        const flyCountEl = document.getElementById('flyCount');
+        const flowerCountEl = document.getElementById('flowerCount');
+        const flowerTotalEl = document.getElementById('flowerTotal');
+        const addFlowerBtn = document.getElementById('addFlower');
+
+        let W, H, time = 0, flyCount = 0;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        // --- OPTIMASI CACHING (60 FPS Fix) ---
+        // Kita merender elemen statis (Langit, Bukit, Rumput) ke canvas terpisah sekali saja
+        // agar browser tidak perlu menghitung ulang puluhan ribu pixel setiap frame!
+        const skyCanvas = document.createElement('canvas');
+        const skyCtx = skyCanvas.getContext('2d', { alpha: false });
+        const fgCanvas = document.createElement('canvas');
+        const fgCtx = fgCanvas.getContext('2d');
+        let bgCached = false;
+
+        function resize() {
+            W = canvas.width = window.innerWidth;
+            H = canvas.height = window.innerHeight;
+            skyCanvas.width = fgCanvas.width = W;
+            skyCanvas.height = fgCanvas.height = H;
+            bgCached = false; // Memicu cache ulang
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        function lerp(a, b, t) { return a + (b - a) * t; }
+        function dist(x1, y1, x2, y2) { return Math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2); }
+        function clamp(v, mn, mx) { return Math.max(mn, Math.min(mx, v)); }
+        function rand(a, b) { return a + Math.random() * (b - a); }
+
+        /* ---------- BACKGROUND CACHING ---------- */
+        function cacheBackgrounds() {
+            if (bgCached) return;
+
+            // 1. Gambar Langit & Bulan di skyCanvas
+            const sky = skyCtx.createLinearGradient(0, 0, 0, H * 0.8);
+            sky.addColorStop(0, '#0a0314');
+            sky.addColorStop(0.3, '#1c0933');
+            sky.addColorStop(0.6, '#46134a');
+            sky.addColorStop(0.85, '#871a47');
+            sky.addColorStop(1, '#c24b45');
+            skyCtx.fillStyle = sky;
+            skyCtx.fillRect(0, 0, W, H);
+
+            const moonX = W * 0.5, moonY = H * 0.45;
+            skyCtx.globalCompositeOperation = 'screen';
+            const moonGlow = skyCtx.createRadialGradient(moonX, moonY, 0, moonX, moonY, H * 0.6);
+            moonGlow.addColorStop(0, 'rgba(255, 200, 150, 0.4)');
+            moonGlow.addColorStop(0.2, 'rgba(250, 150, 100, 0.15)');
+            moonGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            skyCtx.fillStyle = moonGlow;
+            skyCtx.fillRect(0, 0, W, H);
+            skyCtx.globalCompositeOperation = 'source-over';
+
+            skyCtx.fillStyle = '#ffecd2';
+            skyCtx.shadowBlur = 40; // Expensive, tapi hanya dijalankan sekali!
+            skyCtx.shadowColor = '#fcb69f';
+            skyCtx.beginPath();
+            skyCtx.arc(moonX, moonY, 45, 0, Math.PI * 2);
+            skyCtx.fill();
+            skyCtx.shadowBlur = 0;
+
+            // 2. Gambar Bukit & Rumput di fgCanvas
+            fgCtx.clearRect(0, 0, W, H);
+            drawHill(fgCtx, H * 0.55, 0.7, '#3b0e35', 0.8);
+            drawHill(fgCtx, H * 0.65, 0.5, '#200726', 0.9);
+            drawHill(fgCtx, H * 0.75, 0.35, '#0e0314', 1.0);
+            drawStaticGrass(fgCtx);
+
+            bgCached = true;
+        }
+
+        function drawHill(c, baseY, freq, color, opacity) {
+            c.save();
+            c.globalAlpha = opacity;
+            c.fillStyle = color;
+            c.beginPath();
+            c.moveTo(0, H);
+            for (let x = 0; x <= W; x += 4) {
+                const y = baseY
+                    + Math.sin(x * freq * 0.003 + 1) * 45
+                    + Math.sin(x * freq * 0.007 + 3) * 20
+                    + Math.sin(x * freq * 0.001) * 60;
+                c.lineTo(x, y);
+            }
+            c.lineTo(W, H);
+            c.closePath();
+            c.fill();
+            c.restore();
+        }
+
+        function drawStaticGrass(c) {
+            c.save();
+            const grassBase = H * 0.82;
+            c.strokeStyle = `rgba(15, 5, 25, 0.95)`;
+            for (let i = 0; i < 300; i++) {
+                const gx = (i / 300) * W + rand(-5, 5);
+                const gy = grassBase + rand(0, H * 0.18);
+                const gh = rand(15, 45);
+                const sway = rand(-10, 10);
+                
+                c.lineWidth = rand(1.5, 3.5);
+                c.beginPath();
+                c.moveTo(gx, gy);
+                c.quadraticCurveTo(gx + sway * 0.5, gy - gh * 0.5, gx + sway, gy - gh);
+                c.stroke();
+            }
+            c.restore();
+        }
+
+        /* ---------- AWAN (BERGERAK) ---------- */
+        let clouds = [];
+        function initClouds() {
+            clouds = [];
+            for (let i = 0; i < 6; i++) {
+                clouds.push({
+                    x: rand(-200, W + 200), y: rand(20, H * 0.4),
+                    w: rand(200, 500), h: rand(30, 70),
+                    speed: rand(0.05, 0.15), opacity: rand(0.1, 0.25),
+                });
+            }
+        }
+
+        function drawClouds() {
+            for (const c of clouds) {
+                c.x += c.speed;
+                if (c.x > W + c.w) c.x = -c.w;
+                ctx.save();
+                ctx.globalAlpha = c.opacity;
+                ctx.fillStyle = '#220b34';
+                
+                const cx = c.x, cy = c.y;
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(cx - c.w * 0.25, cy + 5, c.w * 0.35, c.h * 0.4, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(cx + c.w * 0.28, cy + 3, c.w * 0.3, c.h * 0.35, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        /* ---------- DATA BUNGA ---------- */
+        const FLOWER_PALETTES = [
+            { petals: '#ff7eb3', center: '#ff758c', glow: 'rgba(255, 126, 179, 0.35)' },
+            { petals: '#a18cd1', center: '#fbc2eb', glow: 'rgba(161, 140, 209, 0.35)' },
+            { petals: '#4facfe', center: '#00f2fe', glow: 'rgba(79, 172, 254, 0.35)' },
+            { petals: '#fa709a', center: '#fee140', glow: 'rgba(250, 112, 154, 0.35)' },
+            { petals: '#f6d365', center: '#fda085', glow: 'rgba(246, 211, 101, 0.35)' },
+        ];
+
+        let flowers = [];
+        let visitedFlowers = new Set();
+
+        function createFlower(x, y) {
+            const p = FLOWER_PALETTES[Math.floor(Math.random() * FLOWER_PALETTES.length)];
+            return {
+                x, y,
+                size: rand(14, 20),
+                petalCount: Math.floor(rand(5, 8)),
+                color: p.petals, centerColor: p.center, glowColor: p.glow,
+                stemH: rand(30, 60), sway: rand(0, Math.PI * 2),
+                visited: false, bloomPhase: rand(0, Math.PI * 2),
+            };
+        }
+
+        function initFlowers() {
+            flowers = [];
+            visitedFlowers.clear();
+            const count = Math.max(5, Math.floor(W * H / 100000));
+            for (let i = 0; i < count; i++) {
+                flowers.push(createFlower(rand(80, W - 80), rand(H * 0.6, H - 50)));
+            }
+            flowerTotalEl.textContent = flowers.length;
+            updateFlowerCount();
+        }
+
+        function addNewFlower() {
+            flowers.push(createFlower(rand(80, W - 80), rand(H * 0.55, H - 40)));
+            flowerTotalEl.textContent = flowers.length;
+            updateFlowerCount();
+        }
+        addFlowerBtn.addEventListener('click', addNewFlower);
+
+        function updateFlowerCount() {
+            flowerCountEl.textContent = visitedFlowers.size;
+        }
+
+        function drawFlowers() {
+            for (const f of flowers) {
+                const sway = Math.sin(time * 0.015 + f.sway) * 4;
+                const bloom = 0.85 + Math.sin(time * 0.02 + f.bloomPhase) * 0.15;
+                const sz = f.size * bloom;
+                const fx = f.x + sway, fy = f.y - f.stemH;
+
+                ctx.save();
+                
+                // Tangkai & Daun
+                ctx.strokeStyle = '#0e0314';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(f.x, f.y);
+                ctx.quadraticCurveTo(f.x + sway * 0.5, f.y - f.stemH * 0.5, fx, fy);
+                ctx.stroke();
+
+                ctx.fillStyle = '#0e0314';
+                ctx.beginPath();
+                ctx.ellipse(f.x + sway * 0.3 + 8, f.y - f.stemH * 0.4, 8, 4, 0.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Glow (Dioptimasi tanpa shadowBlur)
+                ctx.globalCompositeOperation = 'screen';
+                const glowStrength = f.visited ? 1.0 : 0.4;
+                const glowRadius = f.visited ? sz * 4 : sz * 2.5;
+                ctx.globalAlpha = (0.4 + Math.sin(time * 0.05 + f.sway) * 0.2) * glowStrength;
+                
+                const glow = ctx.createRadialGradient(fx, fy, 0, fx, fy, glowRadius);
+                glow.addColorStop(0, f.glowColor);
+                glow.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = glow;
+                ctx.fillRect(fx - glowRadius, fy - glowRadius, glowRadius * 2, glowRadius * 2);
+                
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.globalAlpha = 1;
+
+                // Kelopak
+                for (let i = 0; i < f.petalCount; i++) {
+                    const angle = (i / f.petalCount) * Math.PI * 2 + time * 0.002;
+                    ctx.save();
+                    ctx.translate(fx + Math.cos(angle) * sz * 0.5, fy + Math.sin(angle) * sz * 0.5);
+                    ctx.rotate(angle);
+                    ctx.fillStyle = f.color;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, sz * 0.6, sz * 0.35, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                ctx.fillStyle = f.centerColor;
+                ctx.beginPath(); ctx.arc(fx, fy, sz * 0.25, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        /* ---------- PARTIKEL DEBU SAYAP ---------- */
+        let particles = [];
+        const MAX_PARTICLES = 150; // Dikurangi demi FPS
+
+        function spawnParticle(x, y, vx, vy, size, color, life) {
+            if (particles.length >= MAX_PARTICLES) return;
+            particles.push({ x, y, vx, vy, size, color, life, maxLife: life, rotation: rand(0, 6.28) });
+        }
+
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.01; 
+                p.vx *= 0.98;
+                p.life--;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+        }
+
+        function drawParticles() {
+            ctx.globalCompositeOperation = 'screen';
+            for (const p of particles) {
+                const alpha = clamp(p.life / p.maxLife, 0, 1);
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rotation);
+                
+                // Optimasi: Gunakan alpha dan ukuran lebih besar untuk efek glow alih-alih shadowBlur
+                ctx.globalAlpha = alpha * 0.4;
+                ctx.fillStyle = p.color;
+                ctx.beginPath(); ctx.arc(0, 0, p.size * 2, 0, Math.PI * 2); ctx.fill();
+                
+                ctx.globalAlpha = alpha * 0.9;
+                ctx.beginPath(); ctx.ellipse(0, 0, p.size, p.size * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+            ctx.globalCompositeOperation = 'source-over';
+        }
+
+        /* ---------- KUNANG-KUNANG (Fireflies) ---------- */
+        let fireflies = [];
+        function initFireflies() {
+            fireflies = [];
+            for (let i = 0; i < 40; i++) { // Dikurangi demi FPS
+                fireflies.push({
+                    x: rand(0, W), y: rand(H * 0.4, H),
+                    size: rand(1, 3.5),
+                    vx: rand(-0.5, 0.5), vy: rand(-0.3, 0.3),
+                    phase: rand(0, Math.PI * 2),
+                    color: Math.random() > 0.5 ? '#d4ff00' : '#a8ff78'
+                });
+            }
+        }
+
+        function drawFireflies() {
+            ctx.globalCompositeOperation = 'screen';
+            for (const f of fireflies) {
+                f.vx += (Math.random() - 0.5) * 0.05;
+                f.vy += (Math.random() - 0.5) * 0.05;
+                f.vx = clamp(f.vx, -1, 1);
+                f.vy = clamp(f.vy, -1, 1);
+                f.x += f.vx; f.y += f.vy;
+
+                if (f.x < -20) f.x = W + 20;
+                if (f.x > W + 20) f.x = -20;
+                if (f.y < H * 0.3) f.y = H + 20;
+                if (f.y > H + 20) f.y = H * 0.3;
+
+                const flicker = 0.3 + Math.sin(time * 0.05 + f.phase) * 0.7;
+                if (flicker > 0) {
+                    ctx.save();
+                    ctx.fillStyle = f.color;
+                    
+                    ctx.globalAlpha = flicker * 0.3;
+                    ctx.beginPath(); ctx.arc(f.x, f.y, f.size * 3, 0, Math.PI * 2); ctx.fill();
+                    
+                    ctx.globalAlpha = flicker;
+                    ctx.beginPath(); ctx.arc(f.x, f.y, f.size, 0, Math.PI * 2); ctx.fill();
+                    ctx.restore();
+                }
+            }
+            ctx.globalCompositeOperation = 'source-over';
+        }
+
+        /* ---------- KUPU-KUPU MONARCH ---------- */
+        function drawMonarch(butterfly) {
+            const { x, y, wingAngle, angle, size, bodyBob } = butterfly;
+            const wingFlap = Math.sin(wingAngle);
+            
+            ctx.save();
+            ctx.translate(x, y + Math.sin(bodyBob) * 1.5);
+            ctx.rotate(angle);
+
+            const s = size;
+
+            ctx.save();
+            ctx.globalAlpha = 0.2;
+            ctx.fillStyle = '#000000';
+            ctx.beginPath(); ctx.ellipse(6, 8, s * 0.7, s * 0.15, 0.15, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+
+            for (let side = -1; side <= 1; side += 2) {
+                ctx.save();
+                ctx.scale(1, side * wingFlap);
+
+                // SAYAP DEPAN
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.bezierCurveTo(s * 0.45, -s * 1.1, s * 1.35, -s * 1.05, s * 1.15, -s * 0.35);
+                ctx.bezierCurveTo(s * 1.0, s * 0.05, s * 0.5, s * 0.15, 0, 0);
+                ctx.closePath();
+
+                const fg = ctx.createRadialGradient(s * 0.5, -s * 0.45, 0, s * 0.5, -s * 0.45, s * 0.9);
+                fg.addColorStop(0, '#ff9a00'); 
+                fg.addColorStop(0.5, '#e85d04');
+                fg.addColorStop(1, '#9d0208');
+                ctx.fillStyle = fg; ctx.fill();
+                ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2; ctx.stroke();
+
+                ctx.lineWidth = 0.8;
+                for (let v = 0; v < 4; v++) {
+                    ctx.beginPath(); ctx.moveTo(s * 0.05, 0);
+                    ctx.quadraticCurveTo(s * 0.3 + v * s * 0.1, -s * (0.5 + v * 0.15), s * (0.7 + v * 0.12), -s * (0.25 + v * 0.02));
+                    ctx.stroke();
+                }
+
+                ctx.fillStyle = '#ffffff';
+                for (const [sx, sy, sr] of [[0.75, -0.85, 0.055], [0.9, -0.72, 0.045], [1.02, -0.55, 0.04], [0.6, -0.92, 0.035], [0.85, -0.88, 0.04]]) {
+                    ctx.beginPath(); ctx.arc(s * sx, s * sy, Math.max(1, s * sr), 0, Math.PI * 2); ctx.fill();
+                }
+
+                ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.8;
+                ctx.beginPath(); ctx.moveTo(s * 0.3, -s * 1.0);
+                ctx.quadraticCurveTo(s * 0.8, -s * 1.08, s * 1.15, -s * 0.6); ctx.stroke();
+
+                // SAYAP BELAKANG
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.bezierCurveTo(s * 0.35, -s * 0.25, s * 0.95, -s * 0.4, s * 0.95, s * 0.15);
+                ctx.bezierCurveTo(s * 0.92, s * 0.55, s * 0.5, s * 0.7, s * 0.15, s * 0.55);
+                ctx.bezierCurveTo(s * 0.05, s * 0.45, -s * 0.02, s * 0.2, 0, 0);
+                ctx.closePath();
+
+                const hg = ctx.createRadialGradient(s * 0.4, s * 0.15, 0, s * 0.4, s * 0.15, s * 0.7);
+                hg.addColorStop(0, '#ff9a00');
+                hg.addColorStop(0.6, '#dc2f02');
+                hg.addColorStop(1, '#6a040f');
+                ctx.fillStyle = hg; ctx.fill();
+                ctx.lineWidth = 1.2; ctx.stroke();
+
+                ctx.lineWidth = 0.7;
+                for (let v = 0; v < 3; v++) {
+                    ctx.beginPath(); ctx.moveTo(s * 0.05, s * 0.05);
+                    ctx.quadraticCurveTo(s * (0.3 + v * 0.15), s * (0.1 + v * 0.15), s * (0.6 + v * 0.1), s * (0.35 + v * 0.05));
+                    ctx.stroke();
+                }
+
+                ctx.fillStyle = '#ffffff';
+                for (const [sx, sy, sr] of [[0.78, -0.2, 0.04], [0.88, -0.02, 0.035], [0.92, 0.18, 0.035], [0.88, 0.38, 0.04], [0.78, 0.52, 0.035], [0.65, 0.6, 0.03]]) {
+                    ctx.beginPath(); ctx.arc(s * sx, s * sy, Math.max(1, s * sr), 0, Math.PI * 2); ctx.fill();
+                }
+
+                ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.6;
+                ctx.beginPath(); ctx.moveTo(s * 0.55, -s * 0.35);
+                ctx.quadraticCurveTo(s * 0.95, -s * 0.15, s * 0.93, s * 0.4);
+                ctx.quadraticCurveTo(s * 0.75, s * 0.65, s * 0.35, s * 0.58); ctx.stroke();
+
+                ctx.restore();
+            }
+
+            // BADAN
+            ctx.fillStyle = '#111';
+            ctx.beginPath(); ctx.ellipse(s * 0.05, 0, s * 0.06, s * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#222';
+            ctx.beginPath(); ctx.ellipse(-s * 0.05, -s * 0.02, s * 0.05, s * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#111';
+            ctx.beginPath(); ctx.arc(-s * 0.1, -s * 0.14, s * 0.045, 0, Math.PI * 2); ctx.fill();
+
+            ctx.fillStyle = '#ffd700'; 
+            ctx.beginPath(); ctx.arc(-s * 0.12, -s * 0.155, s * 0.02, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(-s * 0.08, -s * 0.155, s * 0.02, 0, Math.PI * 2); ctx.fill();
+
+            ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(-s * 0.11, -s * 0.17);
+            const aL = Math.sin(wingAngle * 0.5) * 3;
+            ctx.quadraticCurveTo(-s * 0.2, -s * 0.42 + aL, -s * 0.28, -s * 0.5 + aL); ctx.stroke();
+            ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(-s * 0.28, -s * 0.5 + aL, 2, 0, Math.PI * 2); ctx.fill();
+
+            ctx.beginPath(); ctx.moveTo(-s * 0.09, -s * 0.17);
+            const aR = Math.sin(wingAngle * 0.5 + 0.5) * 3;
+            ctx.quadraticCurveTo(-s * 0.02, -s * 0.42 + aR, s * 0.05, -s * 0.5 + aR); ctx.stroke();
+            ctx.beginPath(); ctx.arc(s * 0.05, -s * 0.5 + aR, 2, 0, Math.PI * 2); ctx.fill();
+
+            ctx.restore();
+        }
+
+        /* ---------- LOGIKA KUPU-KUPU (Physics yang Diperbarui) ---------- */
+        const butterfly = {
+            x: 0, y: 0, targetX: 0, targetY: 0, vx: 0, vy: 0,
+            angle: 0, targetAngle: 0, wingAngle: 0, wingSpeed: 0.08,
+            size: 45, state: 'idle', stateTimer: 0, idleTimer: 0,
+            bodyBob: 0, landingTarget: null,
+        };
+
+        function initButterfly() {
+            butterfly.x = W * 0.5;
+            butterfly.y = H * 0.4;
+            butterfly.targetX = butterfly.x;
+            butterfly.targetY = butterfly.y;
+            butterfly.state = 'idle';
+            butterfly.idleTimer = 0;
+            butterfly.wingSpeed = 0.08;
+        }
+
+        function triggerFly() {
+            if (butterfly.state === 'flying') return;
+            butterfly.state = 'flying';
+            butterfly.stateTimer = 0;
+            butterfly.wingSpeed = 0.5 + rand(0, 0.2); // Kepakan awal bertenaga
+            flyCount++;
+            flyCountEl.textContent = flyCount;
+
+            const unvisited = flowers.filter((f, i) => !visitedFlowers.has(i));
+            if (unvisited.length > 0 && Math.random() > 0.2) {
+                const target = unvisited[Math.floor(Math.random() * unvisited.length)];
+                const idx = flowers.indexOf(target);
+                butterfly.targetX = target.x;
+                butterfly.targetY = target.y - target.stemH - 20;
+                butterfly.landingTarget = { flowerIdx: idx, x: target.x, y: target.y - target.stemH - 20 };
+            } else {
+                butterfly.targetX = rand(W * 0.1, W * 0.9);
+                butterfly.targetY = rand(H * 0.15, H * 0.65);
+                butterfly.landingTarget = null;
+            }
+
+            for (let i = 0; i < 20; i++) {
+                const a = rand(0, Math.PI * 2);
+                spawnParticle(butterfly.x, butterfly.y, Math.cos(a) * rand(1, 3), Math.sin(a) * rand(1, 3) - 0.5, rand(1.5, 4), Math.random() > 0.5 ? '#ffcc80' : '#ff9a00', Math.floor(rand(50, 90)));
+            }
+            if (flyCount === 1) hint.style.opacity = '0';
+        }
+
+        function updateButterfly() {
+            const b = butterfly;
+            b.bodyBob += 0.06;
+            b.wingAngle += b.wingSpeed;
+
+            if (b.state === 'idle') {
+                b.idleTimer++;
+                b.x += Math.sin(time * 0.01) * 0.15;
+                b.y += Math.cos(time * 0.013) * 0.1;
+                if (b.idleTimer > 200 + Math.random() * 300) {
+                    b.idleTimer = 0;
+                    triggerFly();
+                }
+            }
+
+            if (b.state === 'flying') {
+                b.stateTimer++;
+                b.wingSpeed = lerp(b.wingSpeed, 0.15, 0.005);
+
+                const dx = b.targetX - b.x;
+                const dy = b.targetY - b.y;
+                const d = Math.max(1, Math.sqrt(dx * dx + dy * dy));
+
+                // Fisika Gesit
+                const accel = 0.45;
+                b.vx += (dx / d) * accel;
+                b.vy += (dy / d) * accel;
+
+                const maxSpeed = 8.5;
+                const speed = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+                if (speed > maxSpeed) {
+                    b.vx = (b.vx / speed) * maxSpeed;
+                    b.vy = (b.vy / speed) * maxSpeed;
+                }
+
+                b.vx *= 0.965; // Ringan
+                b.vy *= 0.965;
+                b.vy += Math.sin(time * 0.1) * 0.05; // Sedikit ayunan
+
+                b.x += b.vx;
+                b.y += b.vy;
+
+                b.targetAngle = Math.atan2(b.vy, b.vx) * 0.4;
+                b.angle = lerp(b.angle, b.targetAngle, 0.1);
+
+                if (Math.random() > 0.4) {
+                    spawnParticle(b.x + rand(-15, 15), b.y + rand(-10, 10), -b.vx * 0.2 + rand(-0.5, 0.5), -b.vy * 0.1 + rand(-0.5, 0.5), rand(1.5, 3), '#ff9a00', Math.floor(rand(30, 60)));
+                }
+
+                if (d < 25 || b.stateTimer > 350) {
+                    if (b.landingTarget && d < 35) {
+                        b.state = 'landing';
+                        b.stateTimer = 0;
+                        b.x = b.landingTarget.x;
+                        b.y = b.landingTarget.y;
+                        b.vx = 0; b.vy = 0;
+                        b.wingSpeed = 0.04;
+
+                        const fIdx = b.landingTarget.flowerIdx;
+                        if (!visitedFlowers.has(fIdx)) {
+                            visitedFlowers.add(fIdx);
+                            flowers[fIdx].visited = true;
+                            updateFlowerCount();
+                            for (let i = 0; i < 20; i++) {
+                                const a = rand(0, Math.PI * 2);
+                                spawnParticle(b.x, b.y, Math.cos(a) * rand(1, 3), Math.sin(a) * rand(1, 3) - 1, rand(2.5, 5), '#ffd700', Math.floor(rand(60, 100)));
+                            }
+                        }
+                    } else {
+                        b.state = 'idle'; b.idleTimer = 0; b.wingSpeed = 0.08; b.landingTarget = null;
+                    }
+                }
+                b.x = clamp(b.x, 30, W - 30);
+                b.y = clamp(b.y, 30, H - 30);
+            }
+
+            if (b.state === 'landing') {
+                b.stateTimer++;
+                b.wingSpeed = lerp(b.wingSpeed, 0.01, 0.05);
+                b.angle = lerp(b.angle, 0, 0.05);
+                if (b.stateTimer > 200 + Math.random() * 150) {
+                    b.state = 'idle'; b.idleTimer = 0; b.landingTarget = null; b.wingSpeed = 0.08;
+                }
+            }
+        }
+
+        /* ---------- EVENT LISTENERS ---------- */
+        function getEventPos(e) {
+            if (e.touches && e.touches.length > 0) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            return { x: e.clientX, y: e.clientY };
+        }
+        function isOnButterfly(px, py) { return dist(px, py, butterfly.x, butterfly.y) < butterfly.size * 2; }
+
+        function handleClick(e) {
+            if (e.target.id === 'addFlower') return;
+            e.preventDefault();
+            const pos = getEventPos(e);
+
+            if (isOnButterfly(pos.x, pos.y)) triggerFly();
+            else {
+                if (butterfly.state !== 'flying') {
+                    butterfly.targetX = pos.x; butterfly.targetY = pos.y; butterfly.landingTarget = null;
+                    butterfly.state = 'flying'; butterfly.stateTimer = 0; butterfly.wingSpeed = 0.45;
+                    flyCount++; flyCountEl.textContent = flyCount;
+                    for (let i = 0; i < 15; i++) {
+                        const a = rand(0, Math.PI * 2);
+                        spawnParticle(butterfly.x, butterfly.y, Math.cos(a) * rand(1, 3), Math.sin(a) * rand(1, 3), rand(2, 4), '#ff9a00', Math.floor(rand(40, 70)));
+                    }
+                    if (flyCount === 1) hint.style.opacity = '0';
+                }
+            }
+        }
+
+        canvas.addEventListener('click', handleClick);
+        canvas.addEventListener('touchstart', handleClick, { passive: false });
+        canvas.addEventListener('mousemove', (e) => {
+            canvas.style.cursor = isOnButterfly(e.clientX, e.clientY) ? 'pointer' : 'default';
+        });
+
+        /* ---------- MAIN LOOP (OPTIMAL) ---------- */
+        function animate() {
+            time++;
+            
+            // 1. Gambar statis (Langit) dari Cache
+            cacheBackgrounds();
+            ctx.drawImage(skyCanvas, 0, 0);
+            
+            // 2. Gambar elemen awan yang bergerak
+            drawClouds();
+            
+            // 3. Gambar statis Foreground (Bukit & Rumput) dari Cache
+            ctx.drawImage(fgCanvas, 0, 0);
+            
+            // 4. Gambar elemen dinamis lainnya
+            drawFlowers();
+            drawFireflies();
+            
+            updateParticles();
+            drawParticles();
+            
+            updateButterfly();
+            drawMonarch(butterfly);
+
+            // Indikator klik
+            if (butterfly.state === 'idle' && flyCount === 0) {
+                const pulse = 0.2 + Math.sin(time * 0.08) * 0.3;
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, pulse);
+                ctx.strokeStyle = '#fcb69f';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(butterfly.x, butterfly.y, butterfly.size * 1.8 + Math.sin(time*0.1)*5, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            if (!reducedMotion) requestAnimationFrame(animate);
+            else setTimeout(() => requestAnimationFrame(animate), 200);
+        }
+
+        function init() {
+            initClouds();
+            initFlowers();
+            initFireflies();
+            initButterfly();
+            animate();
+        }
+
+        init();
+    </script>
+</body>
+</html>

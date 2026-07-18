@@ -1,0 +1,5 @@
+{
+  "rules": {
+    "react/no-script-inside-head": "off"
+  }
+}

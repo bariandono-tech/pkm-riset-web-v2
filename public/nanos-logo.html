@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NaNOS · Logo</title>
+<style>
+  :root{
+    --sky-top:#201735;
+    --sky-mid:#5b3a63;
+    --sky-warm:#c8703f;
+    --sky-glow:#f0a860;
+    --cream:#f4ead6;
+    --paper:#f6eede;
+    --paper-sh:#e2d4b8;
+    --dark:#2a2140;
+    --orange:#d9622e;
+    --teal:#3fa3a0;
+    --ink:#3a2d52;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    display:grid;place-items:center;
+    background:radial-gradient(120% 100% at 50% 115%, var(--sky-glow) 0%, var(--sky-warm) 20%, var(--sky-mid) 52%, var(--sky-top) 100%);
+    overflow:hidden;font-family:Georgia,'Times New Roman',serif;
+  }
+  .stage{position:relative;width:min(92vmin,720px);aspect-ratio:1/1;display:grid;place-items:center}
+
+  .spark{position:absolute;border-radius:50%;background:#ffe9b8;
+    box-shadow:0 0 6px 1px rgba(255,220,150,.6);animation:twinkle 4s ease-in-out infinite}
+  @keyframes twinkle{0%,100%{opacity:.12;transform:scale(.6)}50%{opacity:.85;transform:scale(1)}}
+
+  .logo{width:74%;overflow:visible;filter:drop-shadow(0 26px 34px rgba(25,8,35,.5))}
+
+  /* gentle breathing of whole mark */
+  .mark{transform-origin:200px 210px;animation:breathe 7s ease-in-out infinite}
+  @keyframes breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+  /* book pages subtle turn */
+  .pageL{transform-origin:200px 250px;animation:pgL 6s ease-in-out infinite}
+  .pageR{transform-origin:200px 250px;animation:pgR 6s ease-in-out infinite}
+  @keyframes pgL{0%,100%{transform:rotate(0)}50%{transform:rotate(1.2deg)}}
+  @keyframes pgR{0%,100%{transform:rotate(0)}50%{transform:rotate(-1.2deg)}}
+
+  /* butterfly rising from the book */
+  .fly{transform-origin:200px 120px;animation:rise 7s ease-in-out infinite}
+  @keyframes rise{
+    0%,100%{transform:translateY(0) rotate(-2deg)}
+    50%{transform:translateY(-10px) rotate(2deg)}
+  }
+  .bwL{transform-origin:200px 120px;animation:bfl 2.2s ease-in-out infinite}
+  .bwR{transform-origin:200px 120px;animation:bfr 2.2s ease-in-out infinite}
+  @keyframes bfl{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.6)}}
+  @keyframes bfr{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.6)}}
+
+  /* floating note cards drifting up out of the pages */
+  .note{transform-box:fill-box;transform-origin:center;opacity:0;
+    animation:drift 5.5s ease-in-out infinite}
+  .note.n2{animation-delay:1.8s}
+  .note.n3{animation-delay:3.4s}
+  @keyframes drift{
+    0%{opacity:0;transform:translateY(0) rotate(0) scale(.7)}
+    18%{opacity:.95}
+    70%{opacity:.55}
+    100%{opacity:0;transform:translateY(-64px) rotate(-10deg) scale(1)}
+  }
+
+  .wordmark{position:absolute;bottom:9%;left:0;right:0;text-align:center}
+  .wordmark .name{font-size:clamp(30px,8vw,58px);font-weight:700;letter-spacing:.06em;color:#fff;
+    text-shadow:0 3px 16px rgba(0,0,0,.4)}
+  .wordmark .name i{font-style:normal;color:var(--sky-glow)}
+  .wordmark .sub{margin-top:.2em;letter-spacing:.42em;text-transform:uppercase;
+    font-size:clamp(9px,2vw,13px);color:var(--cream);opacity:.85}
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <svg class="logo" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="paperL" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fbf4e6"/><stop offset="100%" stop-color="#e6d8ba"/>
+        </linearGradient>
+        <linearGradient id="paperR" x1="1" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fbf4e6"/><stop offset="100%" stop-color="#e6d8ba"/>
+        </linearGradient>
+        <linearGradient id="cover" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#7a3f2a"/><stop offset="100%" stop-color="#4a2418"/>
+        </linearGradient>
+        <radialGradient id="foreG" cx="40%" cy="40%" r="75%">
+          <stop offset="0%" stop-color="#4a3c55"/><stop offset="55%" stop-color="#2e2340"/><stop offset="100%" stop-color="#1c1530"/>
+        </radialGradient>
+        <radialGradient id="hindG" cx="45%" cy="35%" r="80%">
+          <stop offset="0%" stop-color="#f7efdd"/><stop offset="70%" stop-color="#eaddc0"/><stop offset="100%" stop-color="#d8c8a5"/>
+        </radialGradient>
+        <radialGradient id="eyeG" cx="50%" cy="45%" r="60%">
+          <stop offset="0%" stop-color="#ff7a3d"/><stop offset="60%" stop-color="#d9622e"/><stop offset="100%" stop-color="#8f3417"/>
+        </radialGradient>
+        <linearGradient id="bodyG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#3a2d52"/><stop offset="100%" stop-color="#181026"/>
+        </linearGradient>
+      </defs>
+
+      <g class="mark">
+        <!-- ===== BOOK ===== -->
+        <!-- back cover -->
+        <path d="M200 236 L60 214 C 52 213, 46 219, 46 227 L46 300 C 46 308, 52 314, 60 315 L200 336 Z" fill="url(#cover)"/>
+        <path d="M200 236 L340 214 C 348 213, 354 219, 354 227 L354 300 C 354 308, 348 314, 340 315 L200 336 Z" fill="url(#cover)"/>
+
+        <!-- left pages -->
+        <g class="pageL">
+          <path d="M200 232 L74 212 C 66 211, 60 216, 60 224 L60 292 C 60 300, 66 306, 74 307 L200 326 Z" fill="url(#paperL)"/>
+          <g stroke="#c9b892" stroke-width="3" stroke-linecap="round" opacity=".7">
+            <path d="M92 238 L176 250"/><path d="M92 254 L176 266"/>
+            <path d="M92 270 L176 282"/><path d="M92 286 L150 295"/>
+          </g>
+        </g>
+        <!-- right pages -->
+        <g class="pageR">
+          <path d="M200 232 L326 212 C 334 211, 340 216, 340 224 L340 292 C 340 300, 334 306, 326 307 L200 326 Z" fill="url(#paperR)"/>
+          <g stroke="#c9b892" stroke-width="3" stroke-linecap="round" opacity=".7">
+            <path d="M308 238 L224 250"/><path d="M308 254 L224 266"/>
+            <path d="M308 270 L224 282"/><path d="M308 286 L250 295"/>
+          </g>
+        </g>
+        <!-- spine -->
+        <path d="M200 232 L200 326" stroke="#3a1c12" stroke-width="4" opacity=".55"/>
+
+        <!-- ===== floating notes rising from the gutter ===== -->
+        <g class="note n1"><rect x="176" y="188" width="30" height="24" rx="4" fill="#fff7e8" stroke="#d9c39a"/>
+          <line x1="182" y1="196" x2="200" y2="196" stroke="#c9a86e" stroke-width="2"/>
+          <line x1="182" y1="202" x2="198" y2="202" stroke="#c9a86e" stroke-width="2"/></g>
+        <g class="note n2"><rect x="205" y="190" width="28" height="22" rx="4" fill="#ffe9c9" stroke="#e0b980"/>
+          <line x1="210" y1="198" x2="228" y2="198" stroke="#caa066" stroke-width="2"/>
+          <line x1="210" y1="204" x2="224" y2="204" stroke="#caa066" stroke-width="2"/></g>
+        <g class="note n3"><rect x="188" y="184" width="24" height="20" rx="4" fill="#fff7e8" stroke="#d9c39a"/>
+          <line x1="193" y1="191" x2="207" y2="191" stroke="#c9a86e" stroke-width="2"/></g>
+
+        <!-- ===== BUTTERFLY rising above the open book ===== -->
+        <g class="fly">
+          <!-- one wing (right), mirrored for left -->
+          <g id="w">
+            <path d="M200 108 C 206 66, 232 40, 276 44 C 312 48, 324 88, 310 122 C 300 150, 244 152, 208 138 Z" fill="url(#foreG)"/>
+            <path d="M220 108 C 232 82, 254 60, 282 58 C 264 78, 250 100, 240 122 C 232 122, 224 116, 220 108Z" fill="#f2e7d0" opacity=".92"/>
+            <g fill="#efe4cc">
+              <ellipse cx="298" cy="72" rx="6" ry="5"/><ellipse cx="306" cy="90" rx="5.5" ry="4.5"/>
+              <ellipse cx="296" cy="108" rx="6.5" ry="4.5"/><ellipse cx="276" cy="122" rx="6" ry="4"/>
+            </g>
+            <path d="M198 128 C 232 128, 276 142, 296 176 C 310 202, 290 232, 258 230 C 228 228, 206 202, 200 168 C 198 152, 196 140, 198 128Z" fill="url(#hindG)"/>
+            <path d="M198 128 C 232 128, 276 142, 296 176 C 310 202, 290 232, 258 230 C 266 220, 270 206, 266 194 C 246 206, 226 202, 212 190 C 220 180, 220 168, 212 158 C 204 150, 202 138, 198 128Z" fill="#241a30" opacity=".88"/>
+            <circle cx="266" cy="196" r="11" fill="url(#eyeG)"/>
+            <path d="M258 202 a 11 11 0 0 0 16 0" fill="none" stroke="#2c6f9c" stroke-width="3.4"/>
+            <circle cx="266" cy="196" r="3.6" fill="#1c1327"/>
+            <ellipse cx="228" cy="170" rx="8" ry="6" fill="#3fa3a0" opacity=".9"/>
+          </g>
+          <g class="bwL"><use href="#w" transform="translate(400,0) scale(-1,1)"/></g>
+          <g class="bwR"><use href="#w"/></g>
+
+          <!-- body -->
+          <rect x="194" y="112" width="12" height="104" rx="6" fill="url(#bodyG)"/>
+          <circle cx="200" cy="104" r="9" fill="#241a30"/>
+          <path d="M197 98 C 184 76, 176 60, 182 44" fill="none" stroke="#241a30" stroke-width="3" stroke-linecap="round"/>
+          <path d="M203 98 C 216 76, 224 60, 218 44" fill="none" stroke="#241a30" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="182" cy="42" r="3.4" fill="#f0a860"/>
+          <circle cx="218" cy="42" r="3.4" fill="#f0a860"/>
+        </g>
+      </g>
+    </svg>
+
+    <div class="wordmark">
+      <div class="name">Na<i>N</i>OS</div>
+      <div class="sub">Newspaper &amp; Notion OS</div>
+    </div>
+  </div>
+
+<script>
+  const stage=document.getElementById('stage');
+  for(let i=0;i<24;i++){
+    const s=document.createElement('div');
+    s.className='spark';
+    const sz=Math.random()*3+1.5;
+    s.style.width=s.style.height=sz+'px';
+    s.style.left=Math.random()*100+'%';
+    s.style.top=Math.random()*100+'%';
+    s.style.animationDelay=(Math.random()*4)+'s';
+    s.style.animationDuration=(3+Math.random()*3)+'s';
+    stage.appendChild(s);
+  }
+</script>
+</body>
+</html>

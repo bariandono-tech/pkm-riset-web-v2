@@ -1,0 +1,24 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 3000,
+      "autoPort": true
+    },
+    {
+      "name": "static-public",
+      "runtimeExecutable": "py",
+      "runtimeArgs": ["-m", "http.server", "5599", "--directory", "public"],
+      "port": 5599
+    },
+    {
+      "name": "landing",
+      "runtimeExecutable": "py",
+      "runtimeArgs": ["-m", "http.server", "5601", "--directory", "D:/WORKSPACE/kode/studios-landing"],
+      "port": 5601
+    }
+  ]
+}

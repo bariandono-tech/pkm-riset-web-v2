@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NaNOS · Kupu-kupu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Newsreader:ital,opsz@0,6..72;1,6..72&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f3ebd9; --bg-2:#faf3e2; --bg-3:#e9dec3;
+    --ink:#1c1813; --ink-2:#4a4338; --ink-3:#6a624f;
+    --rule:#c9be9f; --rule-soft:#ddd1b3;
+    --accent:#8a2317; --gold:#a87714;
+    /* butterfly */
+    --wing:#fdf8ea; --wing-2:#f0e5c9; --vein:#cdbf9c;
+    --orange:#e37a22; --orange-2:#c25f16;
+    --dot:#241d12; --blue:#35547a; --blue-2:#5f83ad;
+    --bodyA:#cbb083; --bodyB:#886a3f; --anten:#3a2e1c;
+    --shadow:rgba(70,50,20,.30);
+    --serif-display:"Fraunces",Georgia,serif;
+    --serif-body:"Newsreader",Georgia,serif;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --bg:#181410; --bg-2:#211c15; --bg-3:#141009;
+      --ink:#e6dec8; --ink-2:#b8ad94; --ink-3:#948a72;
+      --rule:#3a3328; --rule-soft:#2a2418;
+      --accent:#d8a070; --gold:#d4a83a;
+      --wing:#f6edd6; --wing-2:#e6d8b6; --vein:#b6a880;
+      --shadow:rgba(0,0,0,.55);
+    }
+  }
+  [data-theme="dark"]{
+    --bg:#181410; --bg-2:#211c15; --bg-3:#141009;
+    --ink:#e6dec8; --ink-2:#b8ad94; --ink-3:#948a72;
+    --rule:#3a3328; --rule-soft:#2a2418;
+    --accent:#d8a070; --gold:#d4a83a;
+    --wing:#f6edd6; --wing-2:#e6d8b6; --vein:#b6a880;
+    --shadow:rgba(0,0,0,.55);
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:var(--serif-body);
+    display:grid;place-items:center;overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  .paper{width:min(94vw,900px);padding:2vh 0}
+
+  /* ---------- masthead ---------- */
+  .rule-top{border-top:3px double var(--rule);margin-bottom:.7rem}
+  .meta{
+    display:flex;justify-content:space-between;align-items:center;
+    font-family:var(--serif-body);font-size:clamp(10px,1.5vw,12.5px);
+    letter-spacing:.24em;text-transform:uppercase;color:var(--ink-3);
+    padding-bottom:.55rem;border-bottom:1px solid var(--rule);
+  }
+  .meta .orn{color:var(--accent);letter-spacing:0}
+  .masthead h1{
+    font-family:var(--serif-display);font-weight:600;
+    font-size:clamp(30px,6.4vw,60px);line-height:1.02;letter-spacing:-.015em;
+    margin:.7rem 0 .25rem;color:var(--ink);
+  }
+  .masthead h1 em{font-style:italic;color:var(--accent);font-weight:500}
+  .dek{font-size:clamp(13px,2vw,17px);color:var(--ink-2);font-style:italic;
+    margin-bottom:1rem}
+  .dek b{font-style:normal;color:var(--ink);font-weight:600}
+
+  /* ---------- specimen stage ---------- */
+  .stage{
+    position:relative;height:min(64vh,540px);
+    background:var(--bg-2);
+    border:1px solid var(--rule);
+    box-shadow:inset 0 0 0 5px var(--bg-2), inset 0 0 0 6px var(--rule-soft);
+    overflow:hidden;border-radius:2px;
+    touch-action:none;
+  }
+  /* faint newspaper column hairlines */
+  .stage::before{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background:repeating-linear-gradient(90deg,transparent 0,transparent calc(20% - 1px),
+      var(--rule-soft) calc(20% - 1px),var(--rule-soft) 20%);
+  }
+  /* corner ticks like a plate */
+  .stage .corner{position:absolute;width:16px;height:16px;border:1.5px solid var(--rule);pointer-events:none}
+  .stage .c1{top:10px;left:10px;border-right:0;border-bottom:0}
+  .stage .c2{top:10px;right:10px;border-left:0;border-bottom:0}
+  .stage .c3{bottom:10px;left:10px;border-right:0;border-top:0}
+  .stage .c4{bottom:10px;right:10px;border-left:0;border-top:0}
+
+  .anchor{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:64%;max-width:420px;will-change:transform}
+  .bf{cursor:grab;will-change:transform;filter:drop-shadow(0 16px 18px var(--shadow))}
+  .bf:active{cursor:grabbing}
+  .bf.grabbing{cursor:grabbing;filter:drop-shadow(0 26px 26px var(--shadow))}
+
+  svg.wingsvg{width:100%;height:auto;overflow:visible;display:block}
+  .wingL,.wingR{transform-box:view-box;transform-origin:220px 208px}
+  .wingR{animation:flapR var(--flap,3.6s) ease-in-out infinite}
+  .wingL{animation:flapL var(--flap,3.6s) ease-in-out infinite}
+  @keyframes flapR{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.9)}}
+  @keyframes flapL{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.9)}}
+  .grabbing .wingR{animation-name:flapRs;--flap:.42s}
+  .grabbing .wingL{animation-name:flapLs;--flap:.42s}
+  @keyframes flapRs{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.64)}}
+  @keyframes flapLs{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.64)}}
+
+  .hint{
+    position:absolute;left:50%;bottom:14px;transform:translateX(-50%);
+    font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:var(--ink-3);
+    pointer-events:none;transition:opacity .6s;animation:pulse 2.4s ease-in-out infinite}
+  .hint.gone{opacity:0}
+  @keyframes pulse{0%,100%{opacity:.35}50%{opacity:.85}}
+
+  /* ---------- colophon ---------- */
+  .colophon{
+    display:flex;justify-content:space-between;
+    margin-top:.8rem;padding-top:.55rem;border-top:1px solid var(--rule);
+    font-size:clamp(10px,1.5vw,12px);letter-spacing:.2em;text-transform:uppercase;
+    color:var(--ink-3)}
+  .colophon .a{color:var(--accent)}
+</style>
+</head>
+<body>
+  <div class="paper">
+    <header class="masthead">
+      <div class="rule-top"></div>
+      <div class="meta">
+        <span>NaNOS Research</span>
+        <span class="orn">❦</span>
+        <span>Plate No. II · Lepidoptera</span>
+      </div>
+      <h1>The Reading <em>Wing</em></h1>
+      <p class="dek"><b>Spesimen hidup</b> — seret dengan tetikus, ia akan mengikuti lalu melayang kembali.</p>
+    </header>
+
+    <div class="stage" id="stage">
+      <span class="corner c1"></span><span class="corner c2"></span>
+      <span class="corner c3"></span><span class="corner c4"></span>
+
+      <div class="anchor">
+        <div class="bf" id="bf">
+          <svg class="wingsvg" viewBox="0 0 440 400" xmlns="http://www.w3.org/2000/svg" aria-label="Kupu-kupu NaNOS">
+            <defs>
+              <radialGradient id="wg" cx="46%" cy="40%" r="75%">
+                <stop offset="0%" stop-color="var(--wing)"/>
+                <stop offset="70%" stop-color="var(--wing)"/>
+                <stop offset="100%" stop-color="var(--wing-2)"/>
+              </radialGradient>
+              <radialGradient id="og" cx="45%" cy="40%" r="70%">
+                <stop offset="0%" stop-color="#f4913a"/>
+                <stop offset="55%" stop-color="var(--orange)"/>
+                <stop offset="100%" stop-color="var(--orange-2)"/>
+              </radialGradient>
+              <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="var(--bodyA)"/>
+                <stop offset="100%" stop-color="var(--bodyB)"/>
+              </linearGradient>
+              <radialGradient id="blg" cx="40%" cy="35%" r="70%">
+                <stop offset="0%" stop-color="var(--blue-2)"/>
+                <stop offset="100%" stop-color="var(--blue)"/>
+              </radialGradient>
+            </defs>
+
+            <!-- ===== ONE WING (right); mirrored for left ===== -->
+            <g id="wing">
+              <!-- forewing -->
+              <path d="M220 152
+                       C 250 96, 302 66, 372 80
+                       C 410 88, 420 132, 400 172
+                       C 386 202, 316 210, 260 196
+                       C 238 190, 226 172, 220 152 Z"
+                    fill="url(#wg)" stroke="var(--vein)" stroke-width="1.1" stroke-opacity=".6"/>
+              <!-- hindwing -->
+              <path d="M216 190
+                       C 262 186, 328 198, 360 240
+                       C 382 270, 372 304, 338 324
+                       C 298 348, 248 350, 222 322
+                       C 204 302, 202 258, 206 226
+                       C 208 208, 211 197, 216 190 Z"
+                    fill="url(#wg)" stroke="var(--vein)" stroke-width="1.1" stroke-opacity=".6"/>
+
+              <!-- veins -->
+              <g stroke="var(--vein)" stroke-width="1.3" fill="none" stroke-opacity=".55" stroke-linecap="round">
+                <path d="M222 168 C 280 130, 340 104, 388 96"/>
+                <path d="M224 172 C 286 150, 348 138, 404 140"/>
+                <path d="M226 178 C 288 172, 344 180, 392 186"/>
+                <path d="M222 200 C 276 214, 330 232, 356 250"/>
+                <path d="M220 212 C 268 244, 316 284, 340 312"/>
+                <path d="M216 224 C 250 268, 282 312, 300 336"/>
+                <path d="M212 232 C 232 280, 244 316, 250 342"/>
+              </g>
+
+              <!-- orange fields -->
+              <path d="M244 126 C 286 108, 344 110, 372 128
+                       C 356 156, 300 166, 260 158 C 248 150, 244 138, 244 126 Z"
+                    fill="url(#og)" opacity=".95"/>
+              <ellipse cx="256" cy="242" rx="40" ry="30" transform="rotate(-18 256 242)" fill="url(#og)" opacity=".95"/>
+
+              <!-- black dots -->
+              <g fill="var(--dot)">
+                <circle cx="300" cy="132" r="6.5"/>
+                <circle cx="330" cy="150" r="5.5"/>
+                <circle cx="300" cy="160" r="5"/>
+                <circle cx="356" cy="122" r="5"/>
+                <circle cx="372" cy="150" r="5"/>
+                <circle cx="358" cy="180" r="4.5"/>
+                <circle cx="286" cy="236" r="6"/>
+                <circle cx="312" cy="262" r="5.5"/>
+                <circle cx="282" cy="286" r="5"/>
+                <circle cx="252" cy="228" r="4.5"/>
+              </g>
+
+              <!-- blue submarginal row (hindwing) -->
+              <g>
+                <circle cx="348" cy="248" r="6" fill="url(#blg)"/>
+                <circle cx="356" cy="278" r="6" fill="url(#blg)"/>
+                <circle cx="340" cy="304" r="6" fill="url(#blg)"/>
+                <circle cx="312" cy="324" r="6" fill="url(#blg)"/>
+                <circle cx="278" cy="332" r="6" fill="url(#blg)"/>
+                <circle cx="244" cy="324" r="5.5" fill="url(#blg)"/>
+                <circle cx="220" cy="308" r="5" fill="url(#blg)"/>
+              </g>
+              <!-- blue apex speckles (forewing) -->
+              <g fill="url(#blg)">
+                <circle cx="392" cy="112" r="4.5"/>
+                <circle cx="404" cy="134" r="4.5"/>
+                <circle cx="396" cy="158" r="4"/>
+                <circle cx="382" cy="182" r="3.6"/>
+                <circle cx="378" cy="96" r="3.6"/>
+              </g>
+            </g>
+
+            <!-- LEFT wing = mirror -->
+            <g class="wingL"><use href="#wing" transform="translate(440,0) scale(-1,1)"/></g>
+            <!-- RIGHT wing -->
+            <g class="wingR"><use href="#wing"/></g>
+
+            <!-- ===== body ===== -->
+            <g>
+              <!-- abdomen -->
+              <path d="M220 168 C 214 168, 211 174, 211 182 L214 296 C 214 306, 226 306, 226 296 L229 182 C 229 174, 226 168, 220 168 Z"
+                    fill="url(#bg)"/>
+              <g stroke="#5c4826" stroke-width="1.6" opacity=".55">
+                <line x1="213" y1="200" x2="227" y2="200"/>
+                <line x1="213" y1="220" x2="227" y2="220"/>
+                <line x1="214" y1="240" x2="226" y2="240"/>
+                <line x1="215" y1="260" x2="225" y2="260"/>
+                <line x1="216" y1="280" x2="224" y2="280"/>
+              </g>
+              <!-- thorax (furry) -->
+              <ellipse cx="220" cy="158" rx="11" ry="19" fill="url(#bg)"/>
+              <g stroke="#6d552e" stroke-width="1.3" stroke-linecap="round" opacity=".5">
+                <line x1="214" y1="150" x2="210" y2="146"/>
+                <line x1="226" y1="150" x2="230" y2="146"/>
+                <line x1="213" y1="162" x2="208" y2="162"/>
+                <line x1="227" y1="162" x2="232" y2="162"/>
+              </g>
+              <!-- head -->
+              <circle cx="220" cy="136" r="9" fill="#4a3a20"/>
+              <circle cx="216" cy="135" r="2.6" fill="#1c140a"/>
+              <circle cx="224" cy="135" r="2.6" fill="#1c140a"/>
+              <!-- clubbed antennae -->
+              <path d="M217 129 C 205 100, 197 78, 203 54" fill="none" stroke="var(--anten)" stroke-width="3" stroke-linecap="round"/>
+              <path d="M223 129 C 235 100, 243 78, 237 54" fill="none" stroke="var(--anten)" stroke-width="3" stroke-linecap="round"/>
+              <ellipse cx="203" cy="51" rx="4.6" ry="6" fill="var(--anten)"/>
+              <ellipse cx="237" cy="51" rx="4.6" ry="6" fill="var(--anten)"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="hint" id="hint">✦ seret aku ✦</div>
+    </div>
+
+    <footer class="colophon">
+      <span class="a">Synced live from Notion</span>
+      <span>NaNOS — lapisan baca di atas Notion PARA</span>
+    </footer>
+  </div>
+
+<script>
+(function(){
+  const stage=document.getElementById('stage');
+  const bf=document.getElementById('bf');
+  const hint=document.getElementById('hint');
+
+  let x=0,y=0,vx=0,vy=0;          // physics offset from center
+  let grabbing=false, inertia=false;
+  let px=0,py=0, sx=0,sy=0;        // pointer & start refs
+  let lastX=0,lastY=0,lastT=0;
+  let t0=performance.now();
+
+  function bounds(){
+    const s=stage.getBoundingClientRect();
+    const b=bf.getBoundingClientRect();
+    const pad=14;
+    return {mx:Math.max(0,(s.width-b.width)/2-pad),
+            my:Math.max(0,(s.height-b.height)/2-pad)};
+  }
+
+  function draw(hoverY,hoverX,tilt){
+    bf.style.transform=`translate(${(x+hoverX).toFixed(2)}px,${(y+hoverY).toFixed(2)}px) rotate(${tilt.toFixed(2)}deg)`;
+  }
+
+  function onDown(e){
+    grabbing=true; inertia=false;
+    bf.classList.add('grabbing');
+    bf.setPointerCapture(e.pointerId);
+    const p=point(e);
+    px=p.x; py=p.y; sx=x; sy=y;
+    lastX=p.x; lastY=p.y; lastT=performance.now();
+    if(hint){hint.classList.add('gone');}
+    e.preventDefault();
+  }
+  function onMove(e){
+    if(!grabbing) return;
+    const p=point(e);
+    const {mx,my}=bounds();
+    x=clamp(sx+(p.x-px),-mx,mx);
+    y=clamp(sy+(p.y-py),-my,my);
+    const now=performance.now(), dt=Math.max(8,now-lastT);
+    vx=(p.x-lastX)/dt*16; vy=(p.y-lastY)/dt*16;
+    lastX=p.x; lastY=p.y; lastT=now;
+    const tilt=clamp(vx*0.6,-16,16);
+    draw(0,0,tilt);
+  }
+  function onUp(e){
+    if(!grabbing) return;
+    grabbing=false; inertia=true;
+    bf.classList.remove('grabbing');
+    try{bf.releasePointerCapture(e.pointerId);}catch(_){}
+  }
+  function point(e){return {x:e.clientX,y:e.clientY};}
+  function clamp(v,a,b){return v<a?a:v>b?b:v;}
+
+  bf.addEventListener('pointerdown',onDown);
+  window.addEventListener('pointermove',onMove,{passive:false});
+  window.addEventListener('pointerup',onUp);
+  bf.addEventListener('dblclick',()=>{x=0;y=0;vx=vy=0;inertia=false;});
+
+  // main loop: inertia + idle hover
+  function loop(now){
+    const t=(now-t0)/1000;
+    if(grabbing){ /* handled in onMove */ }
+    else if(inertia){
+      const {mx,my}=bounds();
+      x+=vx; y+=vy; vx*=0.94; vy*=0.94;
+      if(x> mx){x=mx; vx=-vx*0.55;} if(x<-mx){x=-mx; vx=-vx*0.55;}
+      if(y> my){y=my; vy=-vy*0.55;} if(y<-my){y=-my; vy=-vy*0.55;}
+      const tilt=clamp(vx*0.6,-16,16);
+      draw(0,0,tilt);
+      if(Math.hypot(vx,vy)<0.12){inertia=false;}
+    } else {
+      // gentle idle drift back toward center + bob
+      x*=0.965; y*=0.965;
+      const hy=Math.sin(t*1.4)*5;
+      const hx=Math.cos(t*0.9)*3;
+      const tilt=Math.sin(t*1.4)*1.6;
+      draw(hy,hx,tilt);
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
