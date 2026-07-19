@@ -50,13 +50,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
   }
 
-  // Handshake pendaftaran: cukup log token-nya dan balas 200.
-  if (typeof payload.verification_token === "string") {
+  // Handshake pendaftaran Webhook Notion: membalas dengan challenge.
+  if (payload.type === "webhook_endpoint_verification" && typeof payload.challenge === "string") {
     console.log(
-      `Notion webhook verification_token diterima: ${payload.verification_token} ` +
-        "— tempel di UI integrasi Notion dan set sebagai NOTION_WEBHOOK_SECRET di Vercel."
+      `Notion webhook verification diterima, membalas challenge: ${payload.challenge}`
     );
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ challenge: payload.challenge });
+  }
+
+  // Fallback untuk antisipasi properti lama (jaga-jaga)
+  if (typeof payload.challenge === "string") {
+    return NextResponse.json({ challenge: payload.challenge });
   }
 
   if (!signatureValid(body, request.headers.get("x-notion-signature"))) {

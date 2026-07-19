@@ -3,7 +3,7 @@
 // Desain (layout, tipografi, struktur) tetap terkunci; hanya identitas yang bisa diganti.
 export const site = {
   /** Logo teks di masthead (SITE_BRAND_MARK), mis. "R." */
-  brandMark: process.env.SITE_BRAND_MARK ?? "R.",
+  brandMark: process.env.NEXT_PUBLIC_SITE_BRAND_MARK ?? process.env.SITE_BRAND_MARK ?? "R.",
   /** Nama situs (SITE_BRAND_NAME): masthead, nameplate Sunday Edition, judul RSS, metadata */
-  brandName: process.env.SITE_BRAND_NAME ?? "Research",
+  brandName: process.env.NEXT_PUBLIC_SITE_BRAND_NAME ?? process.env.SITE_BRAND_NAME ?? "Research",
 };
