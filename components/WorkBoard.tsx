@@ -62,7 +62,7 @@ interface WorkBoardProps {
   isOwner?: boolean;
 }
 
-export default function WorkBoard({ items, todayIso, isOwner = true }: WorkBoardProps) {
+export default function WorkBoard({ items, todayIso, isOwner = false }: WorkBoardProps) {
   // Override status hanya di sisi tampilan — TIDAK ditulis balik ke Notion.
   const [overrides, setOverrides] = useState<Record<string, ActionStatus>>({});
   const [filter, setFilter] = useState<UrgencyFilter>("all");

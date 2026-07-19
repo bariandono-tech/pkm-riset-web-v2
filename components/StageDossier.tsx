@@ -17,7 +17,7 @@ interface Props {
   isOwner?: boolean;
 }
 
-export default function StageDossier({ dossier, stageActions, unlocks, isOwner = true }: Props) {
+export default function StageDossier({ dossier, stageActions, unlocks, isOwner = false }: Props) {
   const { stage, tasksDone, tasksTotal, taskPct, references, prereqs, topicNames } = dossier;
   const hasOutcome = Boolean(stage.outcome);
   const hasDeadline = Boolean(stage.deadline);

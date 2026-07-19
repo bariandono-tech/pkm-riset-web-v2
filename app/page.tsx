@@ -181,6 +181,7 @@ export default async function Home() {
         checklist={actions}
         celebrationTitle={`${current.title} — read.`}
         celebrationSub={`Stage ${current.sortOrder} of ${stages.length} · ${progressPct}% of the journey`}
+        isOwner={isOwner}
       />
 
       {nextStage && (

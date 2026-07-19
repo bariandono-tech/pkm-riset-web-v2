@@ -172,7 +172,7 @@ const MAX_RESULTS = 12;
 export default function CommandPalette({
   items,
   onCaptureAction,
-  isOwner = true,
+  isOwner = false,
 }: {
   items: PaletteItem[];
   // Server action quickCapture (dipass Masthead): buat Note/Task di Notion.

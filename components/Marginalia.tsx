@@ -23,7 +23,7 @@ interface LocalNote extends Reflection {
   isNew?: boolean;
 }
 
-export default function Marginalia({ contextLabel, reflections, onSaveAction, isOwner = true }: MarginaliaProps) {
+export default function Marginalia({ contextLabel, reflections, onSaveAction, isOwner = false }: MarginaliaProps) {
   const [notes, setNotes] = useState<LocalNote[]>(reflections);
   const [draft, setDraft] = useState("");
   const [placeholder, setPlaceholder] = useState(

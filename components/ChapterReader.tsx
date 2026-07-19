@@ -98,7 +98,7 @@ export default function ChapterReader(props: ChapterReaderProps) {
     onCompleteAction,
     onProgressAction,
     initialProgress,
-    isOwner = true,
+    isOwner = false,
   } = props;
 
   const pathname = usePathname();

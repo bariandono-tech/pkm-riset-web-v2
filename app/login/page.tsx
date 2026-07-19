@@ -48,8 +48,9 @@ function LoginInner() {
       return;
     }
 
-    router.push(nextUrl);
-    router.refresh();
+    // Full page navigation (bukan router.push) agar cookie auth
+    // dikirim ulang ke middleware — mencegah tombol nyangkut.
+    window.location.href = nextUrl;
   }
 
   async function handleResetPassword(e: React.FormEvent) {

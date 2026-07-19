@@ -18,7 +18,7 @@ const OPTIONS: { value: StageStatus; label: string }[] = [
 export default function StageStatusControl({
   stageId,
   status: initialStatus,
-  isOwner = true,
+  isOwner = false,
 }: {
   stageId: string;
   status: StageStatus;

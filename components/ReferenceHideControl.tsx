@@ -13,7 +13,7 @@ import type { MutationResult } from "@/app/actions";
  */
 export default function ReferenceHideControl({
   onHideAction,
-  isOwner = true,
+  isOwner = false,
 }: {
   onHideAction: () => Promise<MutationResult>;
   isOwner?: boolean;

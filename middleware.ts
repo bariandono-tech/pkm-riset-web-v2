@@ -71,15 +71,6 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Mode PRIVATE: /api/search-index juga diblokir tanpa session
-  if (
-    accessMode === "private" &&
-    !user &&
-    pathname.startsWith("/api/search-index")
-  ) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
   return supabaseResponse;
 }
 

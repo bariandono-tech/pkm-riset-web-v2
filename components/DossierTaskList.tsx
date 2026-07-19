@@ -15,7 +15,7 @@ interface Props {
   isOwner?: boolean;
 }
 
-export default function DossierTaskList({ actions, isOwner = true }: Props) {
+export default function DossierTaskList({ actions, isOwner = false }: Props) {
   const [checked, setChecked] = useState<Record<string, boolean>>(
     () => Object.fromEntries(actions.map((a) => [a.action.id, a.action.status === "Done"]))
   );
