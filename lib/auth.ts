@@ -27,3 +27,19 @@ export async function getIsOwner(): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Email owner yang sedang login (untuk tampilan profil).
+ * Mengembalikan `null` jika tidak ada session.
+ */
+export async function getOwnerEmail(): Promise<string | null> {
+  try {
+    const cookieStore = await cookies();
+    const supabase = createClient(cookieStore);
+    const { data: { user } } = await supabase.auth.getUser();
+    return user?.email ?? null;
+  } catch {
+    return null;
+  }
+}
+

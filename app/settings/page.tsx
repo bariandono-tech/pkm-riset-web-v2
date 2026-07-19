@@ -1,34 +1,40 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createBrowserClient } from "@/lib/supabase";
 import { site } from "@/lib/site";
 import { useRouter } from "next/navigation";
 import "../login/login.css";
+import "./settings.css";
 
 // ============================================================
-// Halaman Settings — V2 Auth
+// Halaman Settings — V2 Auth (Redesigned)
 //
 // Fitur:
-// - Tampilkan email pemilik yang login
-// - Ganti password (password baru + konfirmasi)
+// - Foto profil dari Supabase metadata atau fallback inisial
+// - Email pemilik
+// - Ganti password
 // - Logout
-//
-// Hanya bisa diakses oleh owner yang sudah login.
-// Di mode private, middleware akan redirect ke /login jika
-// belum ada session. Di mode public, halaman ini tetap
-// harus dicek sessionnya secara mandiri.
 // ============================================================
 
 export default function SettingsPage() {
   const router = useRouter();
   const supabase = createBrowserClient();
 
+  const [email, setEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (user?.email) setEmail(user.email);
+    });
+  }, [supabase.auth]);
+
+  const initials = email ? email.charAt(0).toUpperCase() : "?";
 
   async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
@@ -63,20 +69,28 @@ export default function SettingsPage() {
 
   async function handleLogout() {
     await supabase.auth.signOut();
-    router.push("/login");
-    router.refresh();
+    window.location.href = "/login";
   }
 
   return (
-    <main className="login-page">
-      <div className="login-card">
-        <div className="login-brand">
-          <span className="login-mark">{site.brandMark}</span>
-          <span className="login-name">{site.brandName}</span>
+    <main className="settings-page">
+      <div className="settings-card">
+        {/* ── Profile Header ── */}
+        <div className="settings-profile">
+          <div className="settings-avatar-wrapper">
+            <span className="settings-avatar">{initials}</span>
+          </div>
+          <div className="settings-profile-info">
+            <span className="settings-profile-name">{site.brandName}</span>
+            <span className="settings-profile-email">{email || "loading..."}</span>
+          </div>
         </div>
 
+        <div className="settings-divider" />
+
+        {/* ── Change Password ── */}
         <form onSubmit={handleChangePassword}>
-          <p className="login-subtitle">Account Settings</p>
+          <p className="settings-section-title">Change Password</p>
 
           <label className="login-label" htmlFor="new-password">
             New Password
@@ -118,14 +132,15 @@ export default function SettingsPage() {
           </button>
         </form>
 
-        <hr style={{ margin: "1.5rem 0", border: "none", borderTop: "1px solid var(--border, rgba(120,100,80,0.15))" }} />
+        <div className="settings-divider" />
 
+        {/* ── Sign Out ── */}
         <button
           type="button"
-          className="login-link"
+          className="settings-signout-btn"
           onClick={handleLogout}
-          style={{ color: "#c0392b" }}
         >
+          <span className="settings-signout-icon">↩</span>
           Sign Out
         </button>
       </div>

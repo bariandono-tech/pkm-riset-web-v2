@@ -1,0 +1,119 @@
+/* ── Settings Page — Forge aesthetic ─────────────────────── */
+
+.settings-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: var(--bg, #faf6f0);
+}
+
+.settings-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 2rem;
+  border: 1px solid var(--border, rgba(120, 100, 80, 0.15));
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  box-shadow: 0 2px 16px rgba(80, 60, 40, 0.06);
+}
+
+/* ── Profile Header ── */
+.settings-profile {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 0.25rem;
+}
+
+.settings-avatar-wrapper {
+  flex-shrink: 0;
+}
+
+.settings-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #8b6914, #b8860b);
+  color: #fff;
+  font-family: var(--font-display, "Fraunces", serif);
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.settings-profile-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.settings-profile-name {
+  font-family: var(--font-display, "Fraunces", serif);
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--fg, #2a2520);
+  line-height: 1.2;
+}
+
+.settings-profile-email {
+  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-size: 0.72rem;
+  color: var(--fg-muted, #7a7060);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 0.2rem;
+}
+
+/* ── Divider ── */
+.settings-divider {
+  height: 1px;
+  background: var(--border, rgba(120, 100, 80, 0.12));
+  margin: 1.5rem 0;
+}
+
+/* ── Section title ── */
+.settings-section-title {
+  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg-muted, #7a7060);
+  margin-bottom: 1rem;
+}
+
+/* ── Sign Out Button ── */
+.settings-signout-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.6rem 1rem;
+  border: 1px solid rgba(192, 57, 43, 0.2);
+  border-radius: 4px;
+  background: none;
+  color: #c0392b;
+  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.settings-signout-btn:hover {
+  background: rgba(192, 57, 43, 0.06);
+  border-color: rgba(192, 57, 43, 0.4);
+}
+
+.settings-signout-icon {
+  font-size: 1rem;
+}

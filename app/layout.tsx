@@ -20,7 +20,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   // Basis URL untuk me-resolve gambar OG/Twitter jadi absolut. Override lewat
   // env di Vercel (NEXT_PUBLIC_SITE_URL) saat deploy; fallback ke localhost dev.
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   // Autodiscovery RSS — reader/browser menemukan The Wire dari <head>.
   alternates: {
     types: { "application/rss+xml": "/feed.xml" },

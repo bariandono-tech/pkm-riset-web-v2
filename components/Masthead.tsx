@@ -3,26 +3,38 @@ import ThemeToggle from "./ThemeToggle";
 import MobileNav from "./MobileNav";
 import ProgressLine from "./ProgressLine";
 import CommandPalette, { type PaletteItem } from "./CommandPalette";
+import UserMenu from "./UserMenu";
+import "./UserMenu.css";
 import { quickCapture } from "@/app/actions";
 import { site } from "@/lib/site";
-import AuthLink from "./AuthLink";
+import { getOwnerEmail } from "@/lib/auth";
 import {
   getAllActions,
   getAllReferences,
   getAllStages,
   getAllTopics,
+  getWidgets,
 } from "@/lib/data";
 
 export default async function Masthead({ isOwner }: { isOwner: boolean }) {
   // Indeks ringan untuk Command Palette (judul + tautan saja). Fetch di sini
   // memakai cache data yang sama dengan halaman (ISR 60 dtk) — tanpa payload
   // konten, jadi murah walau masthead dirender di semua rute.
-  const [topics, references, stages, actions] = await Promise.all([
+  const [topics, references, stages, actions, widgets, email] = await Promise.all([
     getAllTopics(),
     getAllReferences(),
     getAllStages(),
     getAllActions(),
+    getWidgets(),
+    isOwner ? getOwnerEmail() : Promise.resolve(null),
   ]);
+
+  // Ambil foto profil & nama dari widget Profile (jika ada)
+  const profileWidget = widgets.find((w) => w.type === "Profile");
+  const profilePhoto = profileWidget?.url || profileWidget?.iconUrl || undefined;
+  const profileName = profileWidget
+    ? (profileWidget.content.split(/\n|\s*\|\s*/)[0] || profileWidget.name)
+    : undefined;
 
   const paletteItems: PaletteItem[] = [
     ...references.map((r): PaletteItem => ({
@@ -80,7 +92,12 @@ export default async function Masthead({ isOwner }: { isOwner: boolean }) {
             <Link href="/#discussion">Notes</Link>
             <CommandPalette items={paletteItems} onCaptureAction={quickCapture} isOwner={isOwner} />
             <ThemeToggle />
-            <AuthLink isOwner={isOwner} />
+            <UserMenu
+              isOwner={isOwner}
+              profilePhoto={profilePhoto}
+              profileName={profileName}
+              email={email ?? undefined}
+            />
             <MobileNav />
           </nav>
         </div>
