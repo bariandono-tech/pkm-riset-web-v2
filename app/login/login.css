@@ -161,3 +161,41 @@
 .login-success .login-btn {
   margin-top: 0.5rem;
 }
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  margin: 1.5rem 0;
+  color: var(--fg-muted, #7a7060);
+  font-family: var(--font-body, "Newsreader", serif);
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: "";
+  flex: 1;
+  border-bottom: 1px solid var(--border, rgba(120, 100, 80, 0.15));
+}
+
+.login-divider span {
+  padding: 0 0.75rem;
+}
+
+.login-btn-google {
+  background: var(--surface, #fff);
+  color: var(--fg, #2a2520);
+  border: 1px solid var(--border, rgba(120, 100, 80, 0.2));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.login-btn-google:hover {
+  background: var(--bg, #faf6f0);
+  opacity: 1;
+}
